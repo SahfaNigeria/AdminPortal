@@ -1,5 +1,412 @@
+import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:get/get.dart';
+import 'package:jambomama_nigeria_admin_portal/core/firebase/firebase_reference.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/model/content_model.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/utils/firebase_error.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/utils/toast.dart';
+import 'package:jambomama_nigeria_admin_portal/core/theme/colors.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/widgets/app_text.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_app_button.dart';
+import 'package:material_ui/material_ui.dart';
 
-class ContentController extends GetxController{
+class ContentController extends GetxController {
+  final supportedLanguages = const ['en', 'fr', 'pt', 'sw'];
 
+  final languageNames = const {
+    'en': 'English 🇬🇧',
+    'fr': 'French 🇫🇷',
+    'pt': 'Portuguese 🇵🇹',
+    'sw': 'Swahili 🇰🇪',
+  };
+
+  // Reactive state
+  final contentsList = <ContentModel>[].obs;
+  final isLoading = true.obs;
+  final isSaving = false.obs;
+
+  // Filter state
+  final searchQuery = ''.obs;
+  final selectedModuleFilter = 'All'.obs;
+  final selectedTypeFilter = 'All'.obs;
+  final selectedStatusFilter = 'All'.obs;
+  final selectedPreviewLanguage = 'en'.obs;
+
+  // Search controller
+  late TextEditingController searchController;
+
+  // Form state & controllers
+  final editingContent = Rxn<ContentModel>();
+  final selectedFormLanguage = 'en'.obs;
+  final isActive = true.obs;
+
+  late TextEditingController moduleController;
+  late TextEditingController subTypeController;
+  late TextEditingController typeController;
+  late TextEditingController displayOrderController;
+  late TextEditingController imageUrlController;
+
+  final titleControllers = <String, TextEditingController>{};
+  final firstParagraphControllers = <String, TextEditingController>{};
+  final secParagraphControllers = <String, TextEditingController>{};
+  final thirdParagraphControllers = <String, TextEditingController>{};
+  final timeTextControllers = <String, TextEditingController>{};
+
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _contentsSubscription;
+
+  @override
+  void onInit() {
+    super.onInit();
+    searchController = TextEditingController();
+    moduleController = TextEditingController();
+    subTypeController = TextEditingController();
+    typeController = TextEditingController();
+    displayOrderController = TextEditingController(text: '0');
+    imageUrlController = TextEditingController();
+
+    for (var lang in supportedLanguages) {
+      titleControllers[lang] = TextEditingController();
+      firstParagraphControllers[lang] = TextEditingController();
+      secParagraphControllers[lang] = TextEditingController();
+      thirdParagraphControllers[lang] = TextEditingController();
+      timeTextControllers[lang] = TextEditingController();
+    }
+
+    _subscribeToContents();
+  }
+
+  @override
+  void onClose() {
+    _contentsSubscription?.cancel();
+    searchController.dispose();
+    moduleController.dispose();
+    subTypeController.dispose();
+    typeController.dispose();
+    displayOrderController.dispose();
+    imageUrlController.dispose();
+
+    for (var c in titleControllers.values) {
+      c.dispose();
+    }
+    for (var c in firstParagraphControllers.values) {
+      c.dispose();
+    }
+    for (var c in secParagraphControllers.values) {
+      c.dispose();
+    }
+    for (var c in thirdParagraphControllers.values) {
+      c.dispose();
+    }
+    for (var c in timeTextControllers.values) {
+      c.dispose();
+    }
+    super.onClose();
+  }
+
+  void _subscribeToContents() {
+    isLoading.value = true;
+    _contentsSubscription = FirebaseReference.contents
+        .snapshots()
+        .listen(
+      (snapshot) {
+        final items = snapshot.docs
+            .map((doc) => ContentModel.fromFirestore(doc))
+            .toList();
+
+        // Sort by displayOrder ascending, then by createdAt descending
+        items.sort((a, b) {
+          final orderCompare = a.displayOrder.compareTo(b.displayOrder);
+          if (orderCompare != 0) return orderCompare;
+          if (a.createdAt != null && b.createdAt != null) {
+            return b.createdAt!.compareTo(a.createdAt!);
+          }
+          return 0;
+        });
+
+        contentsList.assignAll(items);
+        isLoading.value = false;
+      },
+      onError: (error) {
+        isLoading.value = false;
+        FirebaseError.handle(error);
+      },
+    );
+  }
+
+  // Filtered List Getter
+  List<ContentModel> get filteredContents {
+    final query = searchQuery.value.trim().toLowerCase();
+    final moduleFilter = selectedModuleFilter.value;
+    final typeFilter = selectedTypeFilter.value;
+    final statusFilter = selectedStatusFilter.value;
+
+    return contentsList.where((item) {
+      // Module filter
+      if (moduleFilter != 'All' && item.module != moduleFilter) {
+        return false;
+      }
+
+      // Type filter
+      if (typeFilter != 'All' && item.type != typeFilter) {
+        return false;
+      }
+
+      // Status filter
+      if (statusFilter == 'Active' && !item.isActive) return false;
+      if (statusFilter == 'Inactive' && item.isActive) return false;
+
+      // Text Search query
+      if (query.isNotEmpty) {
+        final matchesModule = item.module.toLowerCase().contains(query);
+        final matchesSubType = item.subType.toLowerCase().contains(query);
+        final matchesType = item.type.toLowerCase().contains(query);
+
+        bool matchesTitle = item.title.values
+            .any((text) => text.toLowerCase().contains(query));
+        bool matchesFirst = item.firstParagraph.values
+            .any((text) => text.toLowerCase().contains(query));
+        bool matchesSec = item.secParagraph.values
+            .any((text) => text.toLowerCase().contains(query));
+        bool matchesThird = item.thirdParagraph.values
+            .any((text) => text.toLowerCase().contains(query));
+        bool matchesTime = item.timeText.values
+            .any((text) => text.toLowerCase().contains(query));
+
+        return matchesModule ||
+            matchesSubType ||
+            matchesType ||
+            matchesTitle ||
+            matchesFirst ||
+            matchesSec ||
+            matchesThird ||
+            matchesTime;
+      }
+
+      return true;
+    }).toList();
+  }
+
+  // Stats getters
+  int get totalCount => contentsList.length;
+  int get activeCount => contentsList.where((c) => c.isActive).length;
+  int get inactiveCount => contentsList.where((c) => !c.isActive).length;
+
+  List<String> get availableModules {
+    final set = <String>{'All'};
+    for (var item in contentsList) {
+      if (item.module.trim().isNotEmpty) set.add(item.module.trim());
+    }
+    return set.toList();
+  }
+
+  List<String> get availableTypes {
+    final set = <String>{'All'};
+    for (var item in contentsList) {
+      if (item.type.trim().isNotEmpty) set.add(item.type.trim());
+    }
+    return set.toList();
+  }
+
+  // Form management
+  void resetForm() {
+    editingContent.value = null;
+    selectedFormLanguage.value = 'en';
+    isActive.value = true;
+
+    moduleController.text = 'mothers';
+    subTypeController.text = 'baby_development';
+    typeController.text = 'educative';
+    displayOrderController.text = (contentsList.length + 1).toString();
+    imageUrlController.clear();
+
+    for (var lang in supportedLanguages) {
+      titleControllers[lang]?.clear();
+      firstParagraphControllers[lang]?.clear();
+      secParagraphControllers[lang]?.clear();
+      thirdParagraphControllers[lang]?.clear();
+      timeTextControllers[lang]?.clear();
+    }
+  }
+
+  void populateForm(ContentModel content) {
+    editingContent.value = content;
+    selectedFormLanguage.value = 'en';
+    isActive.value = content.isActive;
+
+    moduleController.text = content.module;
+    subTypeController.text = content.subType;
+    typeController.text = content.type;
+    displayOrderController.text = content.displayOrder.toString();
+    imageUrlController.text = content.imageUrl;
+
+    for (var lang in supportedLanguages) {
+      titleControllers[lang]?.text = content.title[lang] ?? '';
+      firstParagraphControllers[lang]?.text = content.firstParagraph[lang] ?? '';
+      secParagraphControllers[lang]?.text = content.secParagraph[lang] ?? '';
+      thirdParagraphControllers[lang]?.text = content.thirdParagraph[lang] ?? '';
+      timeTextControllers[lang]?.text = content.timeText[lang] ?? '';
+    }
+  }
+
+  bool isLanguageFilled(String lang) {
+    final t = titleControllers[lang]?.text.trim() ?? '';
+    final f = firstParagraphControllers[lang]?.text.trim() ?? '';
+    return t.isNotEmpty || f.isNotEmpty;
+  }
+
+  Future<void> submitContent(BuildContext context) async {
+    final module = moduleController.text.trim();
+    final subType = subTypeController.text.trim();
+    final type = typeController.text.trim();
+    final displayOrder = int.tryParse(displayOrderController.text.trim()) ?? 0;
+    final imageUrl = imageUrlController.text.trim();
+
+    if (module.isEmpty) {
+      AppToast.error('Please specify a module (e.g. mothers)');
+      return;
+    }
+
+    if (type.isEmpty) {
+      AppToast.error('Please specify a content type (e.g. educative)');
+      return;
+    }
+
+    // Ensure at least English or one language title is populated
+    final hasAnyTitle = titleControllers.values.any((c) => c.text.trim().isNotEmpty);
+    if (!hasAnyTitle) {
+      AppToast.error('Please enter a title for at least one language.');
+      return;
+    }
+
+    final Map<String, String> titleMap = {};
+    final Map<String, String> firstParagraphMap = {};
+    final Map<String, String> secParagraphMap = {};
+    final Map<String, String> thirdParagraphMap = {};
+    final Map<String, String> timeTextMap = {};
+
+    for (var lang in supportedLanguages) {
+      final titleVal = titleControllers[lang]?.text.trim() ?? '';
+      final firstVal = firstParagraphControllers[lang]?.text.trim() ?? '';
+      final secVal = secParagraphControllers[lang]?.text.trim() ?? '';
+      final thirdVal = thirdParagraphControllers[lang]?.text.trim() ?? '';
+      final timeVal = timeTextControllers[lang]?.text.trim() ?? '';
+
+      if (titleVal.isNotEmpty) titleMap[lang] = titleVal;
+      if (firstVal.isNotEmpty) firstParagraphMap[lang] = firstVal;
+      if (secVal.isNotEmpty) secParagraphMap[lang] = secVal;
+      if (thirdVal.isNotEmpty) thirdParagraphMap[lang] = thirdVal;
+      if (timeVal.isNotEmpty) timeTextMap[lang] = timeVal;
+    }
+
+    try {
+      isSaving.value = true;
+
+      final data = <String, dynamic>{
+        'displayOrder': displayOrder,
+        'imageUrl': imageUrl,
+        'isActive': isActive.value,
+        'module': module,
+        'subType': subType,
+        'type': type,
+        'title': titleMap,
+        'firstParagraph': firstParagraphMap,
+        'secParagraph': secParagraphMap,
+        'thirdParagraph': thirdParagraphMap,
+        'timeText': timeTextMap,
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+
+      if (editingContent.value == null) {
+        data['createdAt'] = FieldValue.serverTimestamp();
+        await FirebaseReference.contents.add(data);
+        AppToast.success('Content added successfully!');
+      } else {
+        await FirebaseReference.contents
+            .doc(editingContent.value!.id)
+            .update(data);
+        AppToast.success('Content updated successfully!');
+      }
+
+      if (Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
+    } catch (e) {
+      FirebaseError.handle(e);
+    } finally {
+      isSaving.value = false;
+    }
+  }
+
+  Future<void> toggleActiveStatus(ContentModel content) async {
+    try {
+      final newStatus = !content.isActive;
+      await FirebaseReference.contents.doc(content.id).update({
+        'isActive': newStatus,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      AppToast.info(
+        newStatus ? 'Content marked as active' : 'Content marked as inactive',
+      );
+    } catch (e) {
+      FirebaseError.handle(e);
+    }
+  }
+
+  Future<void> deleteContent(ContentModel content, BuildContext context) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 28),
+            SizedBox(width: 10),
+            AppText(
+              text: 'Delete Content',
+              size: 18,
+              fontWeight: FontWeight.bold,
+            ),
+          ],
+        ),
+        content: AppText(
+          text:
+              'Are you sure you want to delete "${content.getTitle()}"?\nThis action cannot be undone.',
+          size: 14,
+          color: AppColors.textSecondary,
+        ),
+        actions: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CustomAppButton(
+                onTap: () => Navigator.of(ctx).pop(false),
+                color: Colors.grey.shade200,
+                textColor: AppColors.textPrimary,
+                title: 'Cancel',
+                borderRadius: BorderRadius.circular(10),
+              ),
+              const SizedBox(width: 12),
+              CustomAppButton(
+                onTap: () => Navigator.of(ctx).pop(true),
+                color: Colors.redAccent,
+                textColor: Colors.white,
+                title: 'Delete',
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      try {
+        await FirebaseReference.contents.doc(content.id).delete();
+        AppToast.success('Content deleted successfully.');
+      } catch (e) {
+        FirebaseError.handle(e);
+      }
+    }
+  }
 }

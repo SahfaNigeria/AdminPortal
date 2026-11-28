@@ -2,6 +2,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get/get.dart';
 import 'package:jambomama_nigeria_admin_portal/core/services/notification/local_notification_service.dart';
 import 'package:jambomama_nigeria_admin_portal/modules/authentication/registration/registration_logic.dart';
+import 'package:jambomama_nigeria_admin_portal/modules/contents/content_controller.dart';
 import 'package:jambomama_nigeria_admin_portal/modules/emergency/emergency_assessments_controller.dart';
 import 'package:jambomama_nigeria_admin_portal/modules/hospitals/hospital_page_controller.dart';
 import 'package:jambomama_nigeria_admin_portal/modules/profile/access/admin_access_controller.dart';
@@ -38,4 +39,5 @@ Future<void> init() async {
   Get.lazyPut(() => MothersController(), fenix: true);
   Get.lazyPut(() => AdminsController(), fenix: true);
   Get.lazyPut(() => AdminAccessController(), fenix: true);
+  Get.lazyPut(() => ContentController(), fenix: true);
 }
