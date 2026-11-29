@@ -7,6 +7,8 @@ import 'package:jambomama_nigeria_admin_portal/shared/widgets/app_text.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_app_button.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_circular_progress_indicator.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_search_text_field.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/widgets/responsive_arrangement_widget.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/widgets/statistics_card_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/users_expandable_widget.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,33 +18,156 @@ class AdminsTab extends GetView<AdminsController> {
   @override
   Widget build(BuildContext context) {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const SizedBox(height: 12),
+
+        // Statistics Cards Section for Admins
+        Obx(() {
+          return ResponsiveArrangementWidget(
+            spacing: 16,
+            children: [
+              StatisticsCardWidget(
+                title: "Total Admins",
+                subtitle: "Platform administrators",
+                value: controller.totalAdmins,
+                icon: FontAwesomeIcons.userShield,
+                accentColor: AppColors.primary,
+                onTap: () => controller.clearAdminSearch(),
+              ),
+              StatisticsCardWidget(
+                title: "Approved Admins",
+                subtitle: "Active administrators",
+                value: controller.approvedAdmins,
+                icon: FontAwesomeIcons.circleCheck,
+                accentColor: const Color(0xFF10B981),
+                onTap: () => controller.setStatusFilter('Approved'),
+              ),
+              StatisticsCardWidget(
+                title: "Pending Approval",
+                subtitle: "Awaiting super admin review",
+                value: controller.pendingAdmins,
+                icon: FontAwesomeIcons.clock,
+                accentColor: const Color(0xFFF59E0B),
+                onTap: () => controller.setStatusFilter('Pending'),
+              ),
+              StatisticsCardWidget(
+                title: "Super Admins",
+                subtitle: "Full control access",
+                value: controller.superAdminsCount,
+                icon: FontAwesomeIcons.shieldHalved,
+                accentColor: const Color(0xFF6366F1),
+                onTap: () => controller.setRoleFilter(
+                    controller.selectedRoleFilter.value == 'Super Admin'
+                        ? 'All'
+                        : 'Super Admin'),
+              ),
+            ],
+          );
+        }),
+
+        const SizedBox(height: 20),
+
+        // Search Row
         Row(
           children: [
             Expanded(
               child: CustomSearchTextField(
                 fieldTitle: 'Admins',
                 controller: controller.searchController,
+                onChanged: (val) => controller.searchAdmins(val),
               ),
             ),
             const SizedBox(width: 10),
             Obx(
               () => CustomAppButton(
-                child: FaIcon(
-                  controller.isSearchActive.value
-                      ? FontAwesomeIcons.xmark
-                      : FontAwesomeIcons.magnifyingGlass,
+                child: const FaIcon(
+                  FontAwesomeIcons.magnifyingGlass,
                   size: 20,
                   color: AppColors.surface,
                 ),
                 isLoading: controller.isLoading.value,
-                onTap: controller.isSearchActive.value
-                    ? controller.clearAdminSearch
-                    : controller.searchAdmins,
+                onTap: () => controller.searchAdmins(),
               ),
             ),
           ],
         ),
+
+        const SizedBox(height: 14),
+
+        // Status & Role Filter Segment Chips
+        Obx(() {
+          final currentStatus = controller.selectedStatusFilter.value;
+          final currentRole = controller.selectedRoleFilter.value;
+          final hasSearchText = controller.searchQuery.value.isNotEmpty;
+
+          return Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _buildFilterChip(
+                label: 'All (${controller.totalAdmins})',
+                isSelected: currentStatus == 'All' && currentRole == 'All',
+                onTap: () => controller.clearAdminSearch(),
+              ),
+              _buildFilterChip(
+                label: 'Approved (${controller.approvedAdmins})',
+                isSelected: currentStatus == 'Approved',
+                color: const Color(0xFF10B981),
+                onTap: () => controller.setStatusFilter('Approved'),
+              ),
+              _buildFilterChip(
+                label: 'Pending (${controller.pendingAdmins})',
+                isSelected: currentStatus == 'Pending',
+                color: const Color(0xFFF59E0B),
+                onTap: () => controller.setStatusFilter('Pending'),
+              ),
+              _buildFilterChip(
+                label: 'Super Admins (${controller.superAdminsCount})',
+                isSelected: currentRole == 'Super Admin',
+                color: const Color(0xFF6366F1),
+                onTap: () => controller.setRoleFilter(
+                    currentRole == 'Super Admin' ? 'All' : 'Super Admin'),
+              ),
+              if (currentStatus != 'All' ||
+                  currentRole != 'All' ||
+                  hasSearchText) ...[
+                const SizedBox(width: 4),
+                InkWell(
+                  onTap: controller.clearAdminSearch,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.red.shade50,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: Colors.red.shade200),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        FaIcon(
+                          FontAwesomeIcons.rotateLeft,
+                          size: 10,
+                          color: Colors.red.shade700,
+                        ),
+                        const SizedBox(width: 6),
+                        AppText(
+                          text: "Reset filters",
+                          size: 11.5,
+                          color: Colors.red.shade700,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          );
+        }),
+
         const SizedBox(height: 10),
         SizedBox(
           height: MediaQuery.of(context).size.height * 0.6,
@@ -100,6 +225,40 @@ class AdminsTab extends GetView<AdminsController> {
           }),
         ),
       ],
+    );
+  }
+
+  Widget _buildFilterChip({
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+    Color? color,
+  }) {
+    final activeColor = color ?? AppColors.primary;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? activeColor.withValues(alpha: 0.15)
+              : Colors.grey.shade100,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected ? activeColor : Colors.grey.shade300,
+            width: isSelected ? 1.5 : 1.0,
+          ),
+        ),
+        child: AppText(
+          text: label,
+          size: 12.5,
+          fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+          color: isSelected ? activeColor : AppColors.textPrimary,
+        ),
+      ),
     );
   }
 

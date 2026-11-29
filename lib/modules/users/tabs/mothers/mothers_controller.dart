@@ -1,74 +1,126 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:get/get.dart';
 import 'package:jambomama_nigeria_admin_portal/core/firebase/firebase_reference.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/utils/firebase_error.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/utils/toast.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../shared/model/mothers_model.dart';
 
 class MothersController extends GetxController {
+  final allMothers = <MothersModel>[].obs;
   final filteredMothers = <MothersModel>[].obs;
   final isSearchActive = false.obs;
   final isSearchLoading = false.obs;
+  final isLoadingStats = false.obs;
   final sendingPasswordResetIds = <String>{}.obs;
   final selectedCountry = RxnString();
+  final selectedHospitalFilter = 'All'.obs; // 'All', 'Assigned', 'Unassigned'
 
   late TextEditingController searchController;
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _mothersSubscription;
+
+  // Stats getters from Firestore data
+  int get totalMothers => allMothers.length;
+  int get mothersWithHospital =>
+      allMothers.where((m) => m.hospital.trim().isNotEmpty).length;
+  int get mothersWithEmail =>
+      allMothers.where((m) => m.email.trim().isNotEmpty).length;
+  int get totalCountries => allMothers
+      .map((m) => m.countryValue.trim())
+      .where((c) => c.isNotEmpty)
+      .toSet()
+      .length;
 
   @override
   void onInit() {
     searchController = TextEditingController();
+    _subscribeToMothers();
     super.onInit();
   }
 
   @override
   void onClose() {
+    _mothersSubscription?.cancel();
     searchController.dispose();
     super.onClose();
   }
 
-  Future<void> searchMothers([String? query]) async {
+  /// Real-time subscription to mothers collection in Firestore
+  void _subscribeToMothers() {
+    isLoadingStats.value = true;
+    _mothersSubscription = FirebaseReference.mothers.snapshots().listen(
+      (snapshot) {
+        final items = snapshot.docs
+            .map((doc) => MothersModel.fromFirestore(doc))
+            .toList();
+        allMothers.assignAll(items);
+        isLoadingStats.value = false;
+
+        if (isSearchActive.value) {
+          filterMothers();
+        }
+      },
+      onError: (error) {
+        isLoadingStats.value = false;
+        FirebaseError.handle(error);
+      },
+    );
+  }
+
+  void setSelectedCountry(String? country) {
+    selectedCountry.value = country;
+    filterMothers();
+  }
+
+  void setHospitalFilter(String filter) {
+    selectedHospitalFilter.value = filter;
+    filterMothers();
+  }
+
+  void filterMothers([String? query]) {
     final searchQuery = (query ?? searchController.text).trim().toLowerCase();
     final countryQuery = selectedCountry.value?.trim().toLowerCase() ?? '';
+    final hospitalFilter = selectedHospitalFilter.value;
 
-    if (searchQuery.isEmpty && countryQuery.isEmpty) {
+    if (searchQuery.isEmpty && countryQuery.isEmpty && hospitalFilter == 'All') {
       filteredMothers.clear();
       isSearchActive.value = false;
       return;
     }
 
-    try {
-      isSearchLoading.value = true;
-      final data = await FirebaseReference.mothers.get();
-      final results = data.docs.map(MothersModel.fromFirestore).where((mother) {
-        final matchesSearch = searchQuery.isEmpty ||
-            mother.fullName.toLowerCase().contains(searchQuery) ||
-            mother.motherId.toLowerCase().contains(searchQuery) ||
-            mother.email.toLowerCase().contains(searchQuery);
+    final results = allMothers.where((mother) {
+      final matchesSearch = searchQuery.isEmpty ||
+          mother.fullName.toLowerCase().contains(searchQuery) ||
+          mother.motherId.toLowerCase().contains(searchQuery) ||
+          mother.email.toLowerCase().contains(searchQuery) ||
+          mother.phoneNumber.toLowerCase().contains(searchQuery) ||
+          mother.hospital.toLowerCase().contains(searchQuery);
 
-        final matchesCountry = countryQuery.isEmpty ||
-            mother.countryValue.toLowerCase().contains(countryQuery);
+      final matchesCountry = countryQuery.isEmpty ||
+          mother.countryValue.toLowerCase().contains(countryQuery);
 
-        return matchesSearch && matchesCountry;
-      }).toList();
+      final hasHospital = mother.hospital.trim().isNotEmpty;
+      final matchesHospital = hospitalFilter == 'All' ||
+          (hospitalFilter == 'Assigned' && hasHospital) ||
+          (hospitalFilter == 'Unassigned' && !hasHospital);
 
-      filteredMothers.assignAll(results);
-      isSearchActive.value = true;
-    } catch (error) {
-      FirebaseError.handle(error);
-    } finally {
-      isSearchLoading.value = false;
-    }
+      return matchesSearch && matchesCountry && matchesHospital;
+    }).toList();
+
+    filteredMothers.assignAll(results);
+    isSearchActive.value = true;
   }
 
-  void setSelectedCountry(String? country) {
-    selectedCountry.value = country;
-    searchMothers();
+  Future<void> searchMothers([String? query]) async {
+    filterMothers(query);
   }
 
   void clearFilter() {
     searchController.clear();
     selectedCountry.value = null;
+    selectedHospitalFilter.value = 'All';
     filteredMothers.clear();
     isSearchActive.value = false;
   }
@@ -95,3 +147,4 @@ class MothersController extends GetxController {
     }
   }
 }
+

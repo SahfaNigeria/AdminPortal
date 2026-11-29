@@ -15,6 +15,8 @@ class AdminsController extends GetxController {
   final loadError = RxnString();
   final searchQuery = ''.obs;
   final isSearchActive = false.obs;
+  final selectedStatusFilter = 'All'.obs; // 'All', 'Approved', 'Pending'
+  final selectedRoleFilter = 'All'.obs; // 'All', 'Super Admin', 'Admin'
   final updatingAdminIds = <String>{}.obs;
   final sendingPasswordResetIds = <String>{}.obs;
 
@@ -28,16 +30,44 @@ class AdminsController extends GetxController {
 
   String? get currentAdminId => _currentAdminId;
 
+  // Stats getters from Firestore data
+  int get totalAdmins => admins.length;
+  int get approvedAdmins => admins.where((a) => a.isApproved).length;
+  int get pendingAdmins => admins.where((a) => !a.isApproved).length;
+  int get superAdminsCount => admins.where((a) => a.isSuperAdmin).length;
+
   List<AdminModel> get filteredAdmins {
     final query = searchQuery.value.toLowerCase();
-    if (query.isEmpty) return admins.toList();
+    final statusFilter = selectedStatusFilter.value;
+    final roleFilter = selectedRoleFilter.value;
 
     return admins.where((admin) {
-      return admin.username.toLowerCase().contains(query) ||
+      final matchesQuery = query.isEmpty ||
+          admin.username.toLowerCase().contains(query) ||
           admin.email.toLowerCase().contains(query) ||
           admin.id.toLowerCase().contains(query) ||
           admin.accountType.displayName.toLowerCase().contains(query);
+
+      final matchesStatus = statusFilter == 'All' ||
+          (statusFilter == 'Approved' && admin.isApproved) ||
+          (statusFilter == 'Pending' && !admin.isApproved);
+
+      final matchesRole = roleFilter == 'All' ||
+          (roleFilter == 'Super Admin' && admin.isSuperAdmin) ||
+          (roleFilter == 'Admin' && !admin.isSuperAdmin);
+
+      return matchesQuery && matchesStatus && matchesRole;
     }).toList();
+  }
+
+  void setStatusFilter(String status) {
+    selectedStatusFilter.value = status;
+    searchAdmins();
+  }
+
+  void setRoleFilter(String role) {
+    selectedRoleFilter.value = role;
+    searchAdmins();
   }
 
   @override
@@ -118,12 +148,16 @@ class AdminsController extends GetxController {
   void searchAdmins([String? value]) {
     final query = (value ?? searchController.text).trim().toLowerCase();
     searchQuery.value = query;
-    isSearchActive.value = query.isNotEmpty;
+    isSearchActive.value = query.isNotEmpty ||
+        selectedStatusFilter.value != 'All' ||
+        selectedRoleFilter.value != 'All';
   }
 
   void clearAdminSearch() {
     searchController.clear();
     searchQuery.value = '';
+    selectedStatusFilter.value = 'All';
+    selectedRoleFilter.value = 'All';
     isSearchActive.value = false;
   }
 
