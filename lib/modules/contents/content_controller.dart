@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:get/get.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:jambomama_nigeria_admin_portal/core/firebase/firebase_reference.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/model/content_model.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/utils/firebase_error.dart';
@@ -24,6 +27,13 @@ class ContentController extends GetxController {
   final contentsList = <ContentModel>[].obs;
   final isLoading = true.obs;
   final isSaving = false.obs;
+  final isUploadingImage = false.obs;
+
+  // Image Selection State
+  final selectedImageBytes = Rxn<Uint8List>();
+  final selectedImageName = RxnString();
+  final selectedImageContentType = RxnString();
+  final ImagePicker _picker = ImagePicker();
 
   // Filter state
   final searchQuery = ''.obs;
@@ -207,11 +217,80 @@ class ContentController extends GetxController {
     return set.toList();
   }
 
+  // Image Selection & Upload methods
+  Future<void> pickContentImage() async {
+    try {
+      final XFile? pickedFile = await _picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+        maxWidth: 1200,
+        maxHeight: 1200,
+      );
+
+      if (pickedFile != null) {
+        final bytes = await pickedFile.readAsBytes();
+        selectedImageBytes.value = bytes;
+        selectedImageName.value = pickedFile.name;
+        selectedImageContentType.value =
+            _imageContentType(pickedFile.mimeType, pickedFile.name);
+        AppToast.info('Image selected. Click "Save Content" to upload and save.');
+      }
+    } catch (e) {
+      AppToast.error('Failed to select image from gallery.');
+    }
+  }
+
+  void removeSelectedImage() {
+    selectedImageBytes.value = null;
+    selectedImageName.value = null;
+    selectedImageContentType.value = null;
+    imageUrlController.clear();
+  }
+
+  String _imageContentType(String? mimeType, String fileName) {
+    if (mimeType != null && mimeType.startsWith('image/')) return mimeType;
+    switch (fileName.split('.').last.toLowerCase()) {
+      case 'png':
+        return 'image/png';
+      case 'webp':
+        return 'image/webp';
+      case 'gif':
+        return 'image/gif';
+      case 'heic':
+        return 'image/heic';
+      case 'heif':
+        return 'image/heif';
+      default:
+        return 'image/jpeg';
+    }
+  }
+
+  String _imageExtension(String contentType) {
+    switch (contentType.toLowerCase()) {
+      case 'image/png':
+        return 'png';
+      case 'image/webp':
+        return 'webp';
+      case 'image/gif':
+        return 'gif';
+      case 'image/heic':
+        return 'heic';
+      case 'image/heif':
+        return 'heif';
+      default:
+        return 'jpg';
+    }
+  }
+
   // Form management
   void resetForm() {
     editingContent.value = null;
     selectedFormLanguage.value = 'en';
     isActive.value = true;
+
+    selectedImageBytes.value = null;
+    selectedImageName.value = null;
+    selectedImageContentType.value = null;
 
     moduleController.text = 'mothers';
     subTypeController.text = 'baby_development';
@@ -232,6 +311,10 @@ class ContentController extends GetxController {
     editingContent.value = content;
     selectedFormLanguage.value = 'en';
     isActive.value = content.isActive;
+
+    selectedImageBytes.value = null;
+    selectedImageName.value = null;
+    selectedImageContentType.value = null;
 
     moduleController.text = content.module;
     subTypeController.text = content.subType;
@@ -259,7 +342,6 @@ class ContentController extends GetxController {
     final subType = subTypeController.text.trim();
     final type = typeController.text.trim();
     final displayOrder = int.tryParse(displayOrderController.text.trim()) ?? 0;
-    final imageUrl = imageUrlController.text.trim();
 
     if (module.isEmpty) {
       AppToast.error('Please specify a module (e.g. mothers)');
@@ -300,10 +382,28 @@ class ContentController extends GetxController {
 
     try {
       isSaving.value = true;
+      String finalImageUrl = imageUrlController.text.trim();
+
+      // Upload newly picked image to Firebase Storage if present
+      if (selectedImageBytes.value != null) {
+        isUploadingImage.value = true;
+        final contentType = selectedImageContentType.value ?? 'image/jpeg';
+        final extension = _imageExtension(contentType);
+        final storageRef = FirebaseReference.storage.ref().child(
+              'contents/images/${DateTime.now().millisecondsSinceEpoch}_${selectedImageName.value ?? "content"}.$extension',
+            );
+
+        final uploadTask = await storageRef.putData(
+          selectedImageBytes.value!,
+          SettableMetadata(contentType: contentType),
+        );
+        finalImageUrl = await uploadTask.ref.getDownloadURL();
+        isUploadingImage.value = false;
+      }
 
       final data = <String, dynamic>{
         'displayOrder': displayOrder,
-        'imageUrl': imageUrl,
+        'imageUrl': finalImageUrl,
         'isActive': isActive.value,
         'module': module,
         'subType': subType,
@@ -334,6 +434,7 @@ class ContentController extends GetxController {
       FirebaseError.handle(e);
     } finally {
       isSaving.value = false;
+      isUploadingImage.value = false;
     }
   }
 
