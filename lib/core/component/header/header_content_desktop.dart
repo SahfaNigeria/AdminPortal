@@ -1,10 +1,14 @@
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../modules/notification/notification_tool_tip_widget_controller.dart';
 import '../../../shared/constants/app_constants.dart';
 import '../../../shared/widgets/app_text.dart';
 import '../../../shared/widgets/admin_identity_widget.dart';
+import '../../../shared/widgets/custom_badge_widget.dart';
+import '../../../shared/widgets/custom_tooltip_card_builder.dart';
 import '../../../shared/widgets/logo_widget.dart';
 import '../../routes/route_helper.dart';
 import '../../theme/colors.dart';
@@ -70,7 +74,7 @@ class HeaderContentDesktop extends StatelessWidget {
                     width: 1,
                   ),
                 ),
-                child:  AppText(
+                child: AppText(
                   text: AppConstants.appVersion,
                   size: 11,
                   fontWeight: FontWeight.w600,
@@ -82,19 +86,37 @@ class HeaderContentDesktop extends StatelessWidget {
 
           const Spacer(),
 
-          // Notification Icon
-          _HeaderIconButton(
-            icon: FontAwesomeIcons.bell,
-            hasBadge: true,
-            onTap: () {},
-          ),
+          // Notification Icon with Tooltip Card and Custom Badge
+          CustomTooltipCardBuilder(
+            maxWidth: 340,
+            child: Obx(() {
+              final notificationController =
+                  Get.isRegistered<NotificationToolTipWidgetController>()
+                      ? Get.find<NotificationToolTipWidgetController>()
+                      : Get.put(NotificationToolTipWidgetController());
+              final unread = notificationController.unreadCount;
 
-          const SizedBox(width: 10),
-
-          // Settings Icon
-          _HeaderIconButton(
-            icon: FontAwesomeIcons.gear,
-            onTap: () {},
+              return CustomBadgeWidget(
+                count: unread > 0 ? '$unread' : null,
+                showBadge: unread > 0,
+                child: Container(
+                  padding: const EdgeInsets.all(9),
+                  decoration: BoxDecoration(
+                    color: AppColors.background,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: Colors.grey.withValues(alpha: 0.18),
+                      width: 1,
+                    ),
+                  ),
+                  child: const FaIcon(
+                    FontAwesomeIcons.bell,
+                    size: 15,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              );
+            }),
           ),
 
           const SizedBox(width: 16),
@@ -110,7 +132,7 @@ class HeaderContentDesktop extends StatelessWidget {
 
           // User Profile Card
           InkWell(
-            onTap:  () => context.goNamed(RouteHelpers.adminProfile),
+            onTap: () => context.goNamed(RouteHelpers.adminProfile),
             borderRadius: BorderRadius.circular(30),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -122,22 +144,22 @@ class HeaderContentDesktop extends StatelessWidget {
                   width: 1,
                 ),
               ),
-              child: Row(
+              child: const Row(
                 children: [
-                  const SizedBox(
+                  SizedBox(
                     width: 190,
                     child: AdminIdentityWidget(
                       radius: 16,
                       showRole: true,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  const FaIcon(
+                  SizedBox(width: 8),
+                  FaIcon(
                     FontAwesomeIcons.chevronDown,
                     size: 11,
                     color: AppColors.textSecondary,
                   ),
-                  const SizedBox(width: 4),
+                  SizedBox(width: 4),
                 ],
               ),
             ),
@@ -147,6 +169,7 @@ class HeaderContentDesktop extends StatelessWidget {
     );
   }
 }
+
 
 class _HeaderIconButton extends StatelessWidget {
   final FaIconData icon;
@@ -203,3 +226,4 @@ class _HeaderIconButton extends StatelessWidget {
     );
   }
 }
+
