@@ -819,8 +819,11 @@ class _ContentExpandableTile extends StatelessWidget {
 
           const SizedBox(height: 8),
 
-          // Available Language Translations Section
-          Row(
+          // Available Language Translations Section (Responsive Wrap for Mobile)
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               const AppText(
                 text: 'Configured Translations:',
@@ -828,12 +831,14 @@ class _ContentExpandableTile extends StatelessWidget {
                 fontWeight: FontWeight.w600,
                 color: AppColors.textSecondary,
               ),
-              const SizedBox(width: 10),
               Wrap(
                 spacing: 6,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: ['en', 'fr', 'pt', 'sw'].map((langCode) {
                   final hasLang = langs.contains(langCode);
                   final isCurrentPreview = langCode == previewLang;
+                  final langLabel = languageNames[langCode] ?? langCode.toUpperCase();
 
                   return Container(
                     padding: const EdgeInsets.symmetric(
@@ -860,7 +865,7 @@ class _ContentExpandableTile extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         AppText(
-                          text: langCode.toUpperCase(),
+                          text: langLabel,
                           size: 11,
                           fontWeight: FontWeight.bold,
                           color: isCurrentPreview
@@ -891,9 +896,12 @@ class _ContentExpandableTile extends StatelessWidget {
           const Divider(height: 1, color: Color(0xFFEEEEEE)),
           const SizedBox(height: 16),
 
-          // Action Buttons Footer
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
+          // Action Buttons Footer (Responsive Wrap for Mobile)
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 12,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               CustomAppButton(
                 onTap: onDelete,
