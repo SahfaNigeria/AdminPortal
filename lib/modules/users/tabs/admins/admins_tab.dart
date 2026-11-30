@@ -1,5 +1,6 @@
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:jambomama_nigeria_admin_portal/core/theme/colors.dart';
 import 'package:jambomama_nigeria_admin_portal/modules/users/tabs/admins/admins_controller.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/model/admin_model.dart';
@@ -474,18 +475,19 @@ class _AdminAccessDialog extends StatelessWidget {
                             'Approval is required before access is granted.',
                       ),
                       const SizedBox(height: 10),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: isApproved
-                              ? const Color(0xFFF0F8F1)
-                              : const Color(0xFFF7F7F8),
+                      Material(
+                        color: isApproved
+                            ? const Color(0xFFF0F8F1)
+                            : const Color(0xFFF7F7F8),
+                        shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
+                          side: BorderSide(
                             color: isApproved
                                 ? const Color(0xFFD4EAD6)
                                 : const Color(0xFFE9E9EC),
                           ),
                         ),
+                        clipBehavior: Clip.antiAlias,
                         child: SwitchListTile(
                           value: isApproved,
                           onChanged:
@@ -558,32 +560,10 @@ class _AdminAccessDialog extends StatelessWidget {
                         children: AdminTab.values.map((tab) {
                           final hasAccess = isSuperAdmin ||
                               controller.selectedTabs.contains(tab);
-                          return FilterChip(
-                            avatar: FaIcon(
-                              _adminTabIcon(tab),
-                              size: 14,
-                              color: hasAccess
-                                  ? AppColors.primary
-                                  : AppColors.textSecondary,
-                            ),
-                            label: AppText(
-                              text: tab.displayName,
-                              color: hasAccess
-                                  ? AppColors.primary
-                                  : AppColors.textPrimary,
-                              fontWeight: FontWeight.w600,
-                              size: 13,
-                            ),
+                          return _AdminTabChip(
+                            label: tab.displayName,
+                            icon: _adminTabIcon(tab),
                             selected: hasAccess,
-                            showCheckmark: false,
-                            backgroundColor: const Color(0xFFF7F7F8),
-                            selectedColor:
-                                AppColors.primary.withValues(alpha: 0.1),
-                            side: BorderSide(
-                              color: hasAccess
-                                  ? AppColors.primary.withValues(alpha: 0.35)
-                                  : const Color(0xFFE4E4E7),
-                            ),
                             onSelected: isSuperAdmin || isSaving
                                 ? null
                                 : (selected) =>
@@ -885,6 +865,64 @@ class _MessageState extends StatelessWidget {
             action!,
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _AdminTabChip extends StatelessWidget {
+  const _AdminTabChip({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    this.onSelected,
+  });
+
+  final String label;
+  final FaIconData icon;
+  final bool selected;
+  final ValueChanged<bool>? onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected
+          ? AppColors.primary.withValues(alpha: 0.1)
+          : const Color(0xFFF7F7F8),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(
+          color: selected
+              ? AppColors.primary.withValues(alpha: 0.35)
+              : const Color(0xFFE4E4E7),
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onSelected != null ? () => onSelected!(!selected) : null,
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FaIcon(
+                icon,
+                size: 14,
+                color: selected ? AppColors.primary : AppColors.textSecondary,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                label,
+                style: GoogleFonts.poppins(
+                  color: selected ? AppColors.primary : AppColors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

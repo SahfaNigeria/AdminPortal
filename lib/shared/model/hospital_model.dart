@@ -67,24 +67,36 @@ class HospitalModel {
     );
   }
 
+  static bool _parseStatus(dynamic raw) {
+    if (raw == null) return false;
+    if (raw is bool) return raw;
+    if (raw is num) return raw == 1;
+    final str = raw.toString().trim().toLowerCase();
+    return str == 'true' ||
+        str == 'approved' ||
+        str == 'verified' ||
+        str == 'yes' ||
+        str == '1';
+  }
+
   factory HospitalModel.fromFirestore(
     DocumentSnapshot<Map<String, dynamic>> doc,
   ) {
     final data = doc.data() ?? {};
     return HospitalModel(
       id: doc.id,
-      address: data['address'] ?? '',
+      address: data['address'] ?? data['addressValue'] ?? '',
       createdAt: (data['createdAt'] as Timestamp?)?.toDate(),
-      district: data['district'] ?? '',
+      district: data['district'] ?? data['districtValue'] ?? '',
       latitude: (data['latitude'] is num) ? (data['latitude'] as num).toDouble() : 0.0,
       location: data['location'] as GeoPoint?,
       longitude: (data['longitude'] is num) ? (data['longitude'] as num).toDouble() : 0.0,
       name: data['name'] ?? '',
-      phoneNumber: data['phoneNumber'] ?? '',
-      status: data['status'] ?? false,
+      phoneNumber: data['phoneNumber'] ?? data['phone'] ?? '',
+      status: _parseStatus(data['status']),
       submittedAt: (data['submittedAt'] as Timestamp?)?.toDate(),
       submittedBy: data['submittedBy'] ?? '',
-      type: data['type'] ?? '',
+      type: data['type'] ?? data['facilityType'] ?? '',
       verifiedAt: (data['verifiedAt'] as Timestamp?)?.toDate(),
     );
   }
@@ -92,26 +104,26 @@ class HospitalModel {
   factory HospitalModel.fromJson(Map<String, dynamic> json, String id) {
     return HospitalModel(
       id: id,
-      address: json['address'] ?? '',
+      address: json['address'] ?? json['addressValue'] ?? '',
       createdAt: json['createdAt'] is Timestamp
           ? (json['createdAt'] as Timestamp).toDate()
           : json['createdAt'] is DateTime
               ? json['createdAt']
               : null,
-      district: json['district'] ?? '',
+      district: json['district'] ?? json['districtValue'] ?? '',
       latitude: (json['latitude'] is num) ? (json['latitude'] as num).toDouble() : 0.0,
       location: json['location'] as GeoPoint?,
       longitude: (json['longitude'] is num) ? (json['longitude'] as num).toDouble() : 0.0,
       name: json['name'] ?? '',
-      phoneNumber: json['phoneNumber'] ?? '',
-      status: json['status'] ?? false,
+      phoneNumber: json['phoneNumber'] ?? json['phone'] ?? '',
+      status: _parseStatus(json['status']),
       submittedAt: json['submittedAt'] is Timestamp
           ? (json['submittedAt'] as Timestamp).toDate()
           : json['submittedAt'] is DateTime
               ? json['submittedAt']
               : null,
       submittedBy: json['submittedBy'] ?? '',
-      type: json['type'] ?? '',
+      type: json['type'] ?? json['facilityType'] ?? '',
       verifiedAt: json['verifiedAt'] is Timestamp
           ? (json['verifiedAt'] as Timestamp).toDate()
           : json['verifiedAt'] is DateTime

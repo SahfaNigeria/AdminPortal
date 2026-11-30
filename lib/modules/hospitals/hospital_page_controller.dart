@@ -4,12 +4,12 @@ import 'package:get/get.dart';
 import 'package:jambomama_nigeria_admin_portal/core/firebase/firebase_reference.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/model/hospital_model.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/utils/firebase_error.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/utils/toast.dart';
 import 'package:material_ui/material_ui.dart';
 
 class HospitalPageController extends GetxController {
   final allHospitals = <HospitalModel>[].obs;
-  final filteredHospitals = <HospitalModel>[].obs;
-  final isSearchActive = false.obs;
+  final searchQuery = ''.obs;
   final isSearchLoading = false.obs;
   final isLoadingStats = false.obs;
   final selectedStatusFilter = 'All'.obs; // 'All', 'Approved', 'Pending'
@@ -24,6 +24,30 @@ class HospitalPageController extends GetxController {
   int get totalHospitals => allHospitals.length;
   int get approvedHospitals => allHospitals.where((h) => h.status).length;
   int get pendingHospitals => allHospitals.where((h) => !h.status).length;
+
+  bool get isSearchActive =>
+      searchQuery.value.isNotEmpty || selectedStatusFilter.value != 'All';
+
+  /// Reactive getter for displayed hospitals matching search and status filters
+  List<HospitalModel> get displayHospitals {
+    final query = searchQuery.value.toLowerCase();
+    final statusFilter = selectedStatusFilter.value;
+
+    return allHospitals.where((hospital) {
+      final matchesStatus = statusFilter == 'All' ||
+          (statusFilter == 'Approved' && hospital.status) ||
+          (statusFilter == 'Pending' && !hospital.status);
+
+      final matchesQuery = query.isEmpty ||
+          hospital.name.toLowerCase().contains(query) ||
+          hospital.type.toLowerCase().contains(query) ||
+          hospital.district.toLowerCase().contains(query) ||
+          hospital.address.toLowerCase().contains(query) ||
+          hospital.phoneNumber.toLowerCase().contains(query);
+
+      return matchesStatus && matchesQuery;
+    }).toList();
+  }
 
   @override
   void onInit() {
@@ -49,11 +73,6 @@ class HospitalPageController extends GetxController {
             .toList();
         allHospitals.assignAll(hospitals);
         isLoadingStats.value = false;
-
-        // Re-apply filter if active to keep search/filter list in sync
-        if (isSearchActive.value) {
-          filterHospitals();
-        }
       },
       onError: (error) {
         isLoadingStats.value = false;
@@ -65,37 +84,11 @@ class HospitalPageController extends GetxController {
   /// Sets status filter ('All', 'Approved', 'Pending') and updates results
   void setStatusFilter(String status) {
     selectedStatusFilter.value = status;
-    filterHospitals();
   }
 
-  /// Filters hospitals based on search query and status filter
+  /// Filters hospitals based on search query
   void filterHospitals([String? query]) {
-    final searchQuery = (query ?? searchController.text).trim().toLowerCase();
-    final statusFilter = selectedStatusFilter.value;
-
-    if (searchQuery.isEmpty && statusFilter == 'All') {
-      filteredHospitals.clear();
-      isSearchActive.value = false;
-      return;
-    }
-
-    final results = allHospitals.where((hospital) {
-      final matchesStatus = statusFilter == 'All' ||
-          (statusFilter == 'Approved' && hospital.status) ||
-          (statusFilter == 'Pending' && !hospital.status);
-
-      final matchesQuery = searchQuery.isEmpty ||
-          hospital.name.toLowerCase().contains(searchQuery) ||
-          hospital.type.toLowerCase().contains(searchQuery) ||
-          hospital.district.toLowerCase().contains(searchQuery) ||
-          hospital.address.toLowerCase().contains(searchQuery) ||
-          hospital.phoneNumber.toLowerCase().contains(searchQuery);
-
-      return matchesStatus && matchesQuery;
-    }).toList();
-
-    filteredHospitals.assignAll(results);
-    isSearchActive.value = true;
+    searchQuery.value = (query ?? searchController.text).trim();
   }
 
   Future<void> searchHospitals([String? query]) async {
@@ -104,9 +97,8 @@ class HospitalPageController extends GetxController {
 
   void clearSearch() {
     searchController.clear();
+    searchQuery.value = '';
     selectedStatusFilter.value = 'All';
-    filteredHospitals.clear();
-    isSearchActive.value = false;
   }
 
   Future<bool> updateApproval(bool approve, String hospitalId) async {
@@ -114,23 +106,24 @@ class HospitalPageController extends GetxController {
       updatingHospitalIds.add(hospitalId);
       final updateData = <String, dynamic>{
         'status': approve,
+        'verifiedAt': approve ? FieldValue.serverTimestamp() : null,
       };
-      if (approve) {
-        updateData['verifiedAt'] = FieldValue.serverTimestamp();
-      }
       await FirebaseReference.hospitals.doc(hospitalId).update(updateData);
 
-      final index = filteredHospitals.indexWhere(
-        (hospital) => hospital.id == hospitalId,
-      );
+      // Optimistic local update to instantly reflect in UI
+      final index = allHospitals.indexWhere((h) => h.id == hospitalId);
       if (index != -1) {
-        filteredHospitals[index] = filteredHospitals[index].copyWith(
+        allHospitals[index] = allHospitals[index].copyWith(
           status: approve,
-          verifiedAt: approve
-              ? DateTime.now()
-              : filteredHospitals[index].verifiedAt,
+          verifiedAt: approve ? DateTime.now() : null,
         );
       }
+
+      AppToast.success(
+        approve
+            ? 'Hospital approved successfully!'
+            : 'Hospital status changed to pending.',
+      );
 
       return true;
     } catch (e) {
@@ -141,4 +134,3 @@ class HospitalPageController extends GetxController {
     }
   }
 }
-

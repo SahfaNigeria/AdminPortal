@@ -1,9 +1,6 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_pagination/firebase_pagination.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
-import 'package:jambomama_nigeria_admin_portal/core/firebase/firebase_reference.dart';
 import 'package:jambomama_nigeria_admin_portal/core/routes/route_helper.dart';
 import 'package:jambomama_nigeria_admin_portal/core/theme/colors.dart';
 import 'package:jambomama_nigeria_admin_portal/modules/hospitals/hospital_page_controller.dart';
@@ -242,10 +239,9 @@ class HospitalsPage extends GetView<HospitalPageController> {
                       final currentFilter =
                           controller.selectedStatusFilter.value;
                       final hasTextSearch =
-                          controller.searchController.text.trim().isNotEmpty;
+                          controller.searchQuery.value.isNotEmpty;
 
-                      if (!controller.isSearchActive.value &&
-                          currentFilter == 'All') {
+                      if (!controller.isSearchActive) {
                         return const SizedBox.shrink();
                       }
 
@@ -340,55 +336,36 @@ class HospitalsPage extends GetView<HospitalPageController> {
                     SizedBox(
                       height: MediaQuery.of(context).size.height * 0.6,
                       child: Obx(() {
-                        if (controller.isSearchActive.value) {
-                          if (controller.filteredHospitals.isEmpty) {
-                            return const Center(
-                              child: Text("No hospitals found."),
-                            );
-                          }
-                          return ListView.builder(
-                            itemCount: controller.filteredHospitals.length,
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            itemBuilder: (context, index) => _buildHospital(
-                              controller.filteredHospitals[index],
+                        if (controller.isLoadingStats.value &&
+                            controller.allHospitals.isEmpty) {
+                          return Center(
+                            child: CustomCircularProgressIndicator(
+                              height: 30,
+                              color: AppColors.primary,
+                              width: 30,
                             ),
                           );
                         }
 
-                        return FirestorePagination(
-                          key: const ValueKey("hospitals-pagination"),
-                          bottomLoader: CustomCircularProgressIndicator(
-                            height: 20,
-                            color: AppColors.primary,
-                            width: 20,
-                          ),
-                          query: FirebaseReference.hospitals
-                              .orderBy(FieldPath.documentId),
-                          limit: 20,
-                          initialLoader: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const SizedBox(height: 30),
-                              CustomCircularProgressIndicator(
-                                height: 20,
-                                color: AppColors.primary,
-                                width: 20,
-                              ),
-                            ],
-                          ),
-                          onEmpty: Center(
+                        final hospitals = controller.displayHospitals;
+                        if (hospitals.isEmpty) {
+                          return Center(
                             child: AppText(
-                              text: "No hospitals found.",
-                              size: 26,
+                              text: controller.isSearchActive
+                                  ? "No hospitals match your filter or search."
+                                  : "No hospitals found.",
+                              size: 16,
+                              color: AppColors.textSecondary,
                             ),
+                          );
+                        }
+
+                        return ListView.builder(
+                          itemCount: hospitals.length,
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          itemBuilder: (context, index) => _buildHospital(
+                            hospitals[index],
                           ),
-                          itemBuilder: (context, documents, index) {
-                            final document = documents[index]
-                                as QueryDocumentSnapshot<Map<String, dynamic>>;
-                            return _buildHospital(
-                              HospitalModel.fromFirestore(document),
-                            );
-                          },
                         );
                       }),
                     ),
