@@ -53,7 +53,7 @@ class FirebaseNotificationService {
 
       await messaging.register(
         vapidKey: AppConstants.vapidKey,
-        serviceWorkerScriptPath: 'firebase-messaging-sw.js',
+        serviceWorkerScriptPath: '/firebase-messaging-sw.js',
       );
 
       final fid = await fidFuture.timeout(
