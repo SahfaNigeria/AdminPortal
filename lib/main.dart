@@ -21,9 +21,10 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-  if (kReleaseMode) {
-    await FirebaseNotificationService.initialize();
-  }
+  // if (kReleaseMode) {
+  //   await FirebaseNotificationService.initialize();
+  // }
+  await FirebaseNotificationService.initialize();
   runApp(const MyApp());
 }
 

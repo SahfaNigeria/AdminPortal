@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:developer';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/foundation.dart';
+import 'package:jambomama_nigeria_admin_portal/core/firebase/firebase_reference.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/constants/app_constants.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/utils/toast.dart';
 
@@ -47,30 +47,24 @@ class FirebaseNotificationService {
 
   static Future<String?> getInstallationId() async {
     try {
-      if (kReleaseMode) {
-        final messaging = FirebaseMessaging.instance;
+      final messaging = FirebaseReference.firebaseMessaging;
 
-        // Listen before registering because FID arrives asynchronously.
-        final fidFuture = messaging.onRegistered.first;
+      final fidFuture = messaging.onRegistered.first;
 
-        await messaging.register(
-          vapidKey: AppConstants.vapidKey,
-          serviceWorkerScriptPath: 'firebase-messaging-sw.js',
-        );
+      await messaging.register(
+        vapidKey: AppConstants.vapidKey,
+        serviceWorkerScriptPath: 'firebase-messaging-sw.js',
+      );
 
-        final fid = await fidFuture.timeout(
-          const Duration(seconds: 30),
-        );
+      final fid = await fidFuture.timeout(
+        const Duration(seconds: 30),
+      );
 
-        log('Retrieved FID: $fid');
-
-        return fid;
-      }else{
-        return await Future.value("Debug");
-      }
+      print('Retrieved FID: $fid');
+      return fid;
     } catch (e, stackTrace) {
-      log('Failed to retrieve FID: $e');
-      log(stackTrace.toString());
+      print('FCM registration failed: $e');
+      print(stackTrace);
       return null;
     }
   }
@@ -111,23 +105,29 @@ class FirebaseNotificationService {
   // }
 
   static Future<void> initialize() async {
+    print('========== FCM INITIALIZATION STARTED ==========');
+
     final permissionGranted = await requestFcmPermission();
 
-    if (!permissionGranted) return;
+    print('Permission granted: $permissionGranted');
+
+    if (!permissionGranted) {
+      print('FCM initialization stopped: Permission denied');
+      return;
+    }
+
+    print('Starting FID registration...');
 
     final installationId = await getInstallationId();
 
+    print('Installation ID result: $installationId');
 
     if (installationId != null) {
-
       fid = installationId;
+      print('FCM registration successful: $fid');
     } else {
-      log("No Device FID");
-    };
-
-    log("Device registered successfully");
-
-// Save installationId to Firestore here.
+      print('FCM registration failed: FID is null');
+    }
   }
 
 
