@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/colors.dart';
 import '../../shared/widgets/app_text.dart';
+import '../../shared/widgets/custom_circular_progress_indicator.dart';
 import 'notification_tool_tip_widget_controller.dart';
 
 class NotificationToolTipWidget
@@ -146,7 +147,11 @@ class NotificationToolTipWidget
                     return const SizedBox(
                       height: 180,
                       child: Center(
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: CustomCircularProgressIndicator(
+                          height: 24,
+                          width: 24,
+                          color: AppColors.primary,
+                        ),
                       ),
                     );
                   }

@@ -9,6 +9,7 @@ import 'package:jambomama_nigeria_admin_portal/shared/widgets/app_text.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/country_filter_button.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_app_button.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_circular_progress_indicator.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_initial_loader_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_search_text_field.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/responsive_arrangement_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/statistics_card_widget.dart';
@@ -176,6 +177,16 @@ class MothersTab extends GetView<MothersController> {
         SizedBox(
           height: MediaQuery.of(context).size.height * 0.6,
           child: Obx(() {
+            if (controller.isLoadingStats.value && controller.allMothers.isEmpty) {
+              return const Center(
+                child: CustomCircularProgressIndicator(
+                  height: 30,
+                  width: 30,
+                  color: AppColors.primary,
+                ),
+              );
+            }
+
             if (controller.isSearchActive.value) {
               if (controller.filteredMothers.isEmpty) {
                 return const Center(
@@ -199,17 +210,7 @@ class MothersTab extends GetView<MothersController> {
               ),
               query: FirebaseReference.mothers.orderBy(FieldPath.documentId),
               limit: 20,
-              initialLoader: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const SizedBox(height: 30),
-                  CustomCircularProgressIndicator(
-                    height: 20,
-                    color: AppColors.primary,
-                    width: 20,
-                  ),
-                ],
-              ),
+              initialLoader: const CustomInitialLoaderWidget(),
               onEmpty: const Center(
                 child: AppText(text: "No mothers found.", size: 26),
               ),

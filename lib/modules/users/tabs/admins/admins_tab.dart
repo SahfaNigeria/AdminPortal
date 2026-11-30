@@ -174,10 +174,10 @@ class AdminsTab extends GetView<AdminsController> {
           height: MediaQuery.of(context).size.height * 0.6,
           child: Obx(() {
             if (controller.isLoading.value) {
-              return Center(
+              return const Center(
                 child: CustomCircularProgressIndicator(
-                  height: 24,
-                  width: 24,
+                  height: 30,
+                  width: 30,
                   color: AppColors.primary,
                 ),
               );

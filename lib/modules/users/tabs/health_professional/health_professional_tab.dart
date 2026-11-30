@@ -178,6 +178,17 @@ class HealthProfessionalTab extends GetView<HealthProfessionalController> {
         SizedBox(
           height: MediaQuery.of(context).size.height * 0.6,
           child: Obx(() {
+            if (controller.isLoadingStats.value &&
+                controller.allHealthProfessionals.isEmpty) {
+              return const Center(
+                child: CustomCircularProgressIndicator(
+                  height: 30,
+                  width: 30,
+                  color: AppColors.primary,
+                ),
+              );
+            }
+
             if (controller.isSearchActive.value) {
               if (controller.filteredHealthProfessionals.isEmpty) {
                 return const Center(

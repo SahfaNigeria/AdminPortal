@@ -31,7 +31,11 @@ class AdminProfilePage extends GetView<AdminProfileController> {
             if (controller.isLoading.value &&
                 controller.adminModel.value == null) {
               return const Center(
-                child: CustomCircularProgressIndicator(height: 36, width: 36),
+                child: CustomCircularProgressIndicator(
+                  height: 36,
+                  width: 36,
+                  color: AppColors.primary,
+                ),
               );
             }
 

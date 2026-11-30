@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-
 import '../../core/theme/colors.dart';
 import 'custom_circular_progress_indicator.dart';
 
@@ -8,20 +7,15 @@ class CustomInitialLoaderWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        SizedBox(
-          height: 30,
+    return const Center(
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: 36, horizontal: 20),
+        child: CustomCircularProgressIndicator(
+          height: 28,
+          width: 28,
+          color: AppColors.primary,
         ),
-        Center(
-          child: CustomCircularProgressIndicator(
-            height: 20,
-            color: AppColors.primary,
-            width: 20,
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

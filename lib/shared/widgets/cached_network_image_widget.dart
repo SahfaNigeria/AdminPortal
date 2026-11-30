@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/colors.dart';
+import 'custom_circular_progress_indicator.dart';
 
 class CachedNetworkImageWidget extends StatelessWidget {
   const CachedNetworkImageWidget({
@@ -35,7 +36,14 @@ class CachedNetworkImageWidget extends StatelessWidget {
             height: height,
             fit: fit,
             placeholder: (context, url) =>
-                placeholder ?? const Center(child: CircularProgressIndicator()),
+                placeholder ??
+                const Center(
+                  child: CustomCircularProgressIndicator(
+                    height: 20,
+                    width: 20,
+                    color: AppColors.primary,
+                  ),
+                ),
             errorWidget: (context, url, error) {
               debugPrint('Unable to load network image $url: $error');
               return errorWidget ?? _errorWidget();
