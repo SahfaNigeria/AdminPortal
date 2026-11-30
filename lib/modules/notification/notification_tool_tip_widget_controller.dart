@@ -1,123 +1,160 @@
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+import 'dart:async';
 
-import '../../core/theme/colors.dart';
-
-class NotificationModel {
-  final String id;
-  final String title;
-  final String message;
-  final String timeAgo;
-  final FaIconData icon;
-  final Color iconBgColor;
-  final Color iconColor;
-  final bool isUnread;
-
-  const NotificationModel({
-    required this.id,
-    required this.title,
-    required this.message,
-    required this.timeAgo,
-    required this.icon,
-    required this.iconBgColor,
-    required this.iconColor,
-    required this.isUnread,
-  });
-
-  NotificationModel copyWith({
-    String? id,
-    String? title,
-    String? message,
-    String? timeAgo,
-    FaIconData? icon,
-    Color? iconBgColor,
-    Color? iconColor,
-    bool? isUnread,
-  }) {
-    return NotificationModel(
-      id: id ?? this.id,
-      title: title ?? this.title,
-      message: message ?? this.message,
-      timeAgo: timeAgo ?? this.timeAgo,
-      icon: icon ?? this.icon,
-      iconBgColor: iconBgColor ?? this.iconBgColor,
-      iconColor: iconColor ?? this.iconColor,
-      isUnread: isUnread ?? this.isUnread,
-    );
-  }
-}
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/model/admin_notification_history_model.dart';
+import 'package:go_router/go_router.dart';
 
 class NotificationToolTipWidgetController extends GetxController {
-  final notifications = <NotificationModel>[].obs;
+  final notifications = <AdminNotificationHistoryModel>[].obs;
+  final isLoading = true.obs;
+  final loadError = RxnString();
+  final RxString filter = 'All'.obs;
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _subscription;
+  StreamSubscription<RemoteMessage>? _foregroundSubscription;
+  static const int _pageSize = 25;
 
-  int get unreadCount => notifications.where((item) => item.isUnread).length;
+  int get unreadCount => notifications.where((item) => !item.isRead).length;
 
   @override
   void onInit() {
     super.onInit();
-    _loadDummyNotifications();
+    _subscribe();
+    _subscribeForegroundMessages();
   }
 
-  void _loadDummyNotifications() {
-    notifications.assignAll([
-      const NotificationModel(
-        id: '1',
-        title: 'New Hospital Registration',
-        message: 'St. Mary General Hospital submitted verification request.',
-        timeAgo: '10m ago',
-        icon: FontAwesomeIcons.hospital,
-        iconBgColor: Color(0xFFEEF2FF),
-        iconColor: AppColors.primary,
-        isUnread: true,
-      ),
-      const NotificationModel(
-        id: '2',
-        title: 'Emergency Assessment Alert',
-        message: 'High risk triage assessment reported in Kano district.',
-        timeAgo: '25m ago',
-        icon: FontAwesomeIcons.triangleExclamation,
-        iconBgColor: Color(0xFFFEF2F2),
-        iconColor: Color(0xFFEF4444),
-        isUnread: true,
-      ),
-      const NotificationModel(
-        id: '3',
-        title: 'Health Professional Verified',
-        message: 'Dr. Sarah Johnson account verified as Midwife.',
-        timeAgo: '1h ago',
-        icon: FontAwesomeIcons.userDoctor,
-        iconBgColor: Color(0xFFECFDF5),
-        iconColor: Color(0xFF10B981),
-        isUnread: true,
-      ),
-      const NotificationModel(
-        id: '4',
-        title: 'System Maintenance',
-        message: 'Platform maintenance scheduled for 12:00 AM UTC.',
-        timeAgo: '3h ago',
-        icon: FontAwesomeIcons.gear,
-        iconBgColor: Color(0xFFFFF7ED),
-        iconColor: Color(0xFFF59E0B),
-        isUnread: false,
-      ),
-    ]);
+  @override
+  void onClose() {
+    _subscription?.cancel();
+    _foregroundSubscription?.cancel();
+    super.onClose();
   }
 
-  void markAllAsRead() {
-    notifications.assignAll(
-      notifications.map((item) => item.copyWith(isUnread: false)).toList(),
+  void setFilter(String value) {
+    filter.value = value;
+  }
+
+  List<AdminNotificationHistoryModel> get filteredNotifications {
+    switch (filter.value) {
+      case 'Unread':
+        return notifications.where((item) => !item.isRead).toList();
+      case 'Read':
+        return notifications.where((item) => item.isRead).toList();
+      case 'Emergency':
+        return notifications
+            .where((item) => item.priority == 'emergency')
+            .toList();
+      case 'Registrations':
+        return notifications
+            .where((item) => item.category == 'registration')
+            .toList();
+      case 'Approvals':
+        return notifications
+            .where((item) => item.category == 'approval')
+            .toList();
+      default:
+        return notifications.toList();
+    }
+  }
+
+  void _subscribe() {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) {
+      isLoading.value = false;
+      loadError.value = 'Sign in to view notifications.';
+      return;
+    }
+
+    final query = FirebaseFirestore.instance
+        .collection('admin_notification')
+        .where('recipientId', isEqualTo: uid)
+        .orderBy('createdAt', descending: true)
+        .limit(_pageSize);
+
+    _subscription = query.snapshots().listen(
+      (snapshot) {
+        notifications.assignAll(
+          snapshot.docs
+              .map(AdminNotificationHistoryModel.fromFirestore)
+              .toList(),
+        );
+        isLoading.value = false;
+        loadError.value = null;
+      },
+      onError: (Object error) {
+        isLoading.value = false;
+        loadError.value = error.toString();
+      },
     );
   }
 
-  void toggleNotificationRead(String id) {
-    notifications.assignAll(
-      notifications.map((item) {
-        if (item.id == id) {
-          return item.copyWith(isUnread: !item.isUnread);
-        }
-        return item;
-      }).toList(),
-    );
+  void _subscribeForegroundMessages() {
+    _foregroundSubscription =
+        FirebaseMessaging.onMessage.listen((message) async {
+      final title = message.notification?.title ??
+          message.data['title']?.toString() ??
+          'JamboMama notification';
+      final body =
+          message.notification?.body ?? message.data['body']?.toString() ?? '';
+      final isEmergency = message.data['priority']?.toString() == 'emergency';
+      Get.snackbar(
+        title,
+        body,
+        snackPosition: SnackPosition.TOP,
+        backgroundColor:
+            isEmergency ? const Color(0xFFFFF1F2) : const Color(0xFFFFFFFF),
+        colorText:
+            isEmergency ? const Color(0xFF991B1B) : const Color(0xFF111827),
+        duration: isEmergency
+            ? const Duration(seconds: 8)
+            : const Duration(seconds: 4),
+      );
+    });
+  }
+
+  Future<void> markAsRead(String id, {bool read = true}) async {
+    await FirebaseFirestore.instance
+        .collection('admin_notification')
+        .doc(id)
+        .update({
+      'isRead': read,
+      'readAt': read ? FieldValue.serverTimestamp() : null,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Future<void> toggleNotificationRead(String id) async {
+    final item = notifications.firstWhere((item) => item.id == id);
+    await markAsRead(id, read: !item.isRead);
+  }
+
+  Future<void> markAllAsRead() async {
+    final batch = FirebaseFirestore.instance.batch();
+    for (final item in notifications.where((item) => !item.isRead)) {
+      batch.update(
+        FirebaseFirestore.instance
+            .collection('admin_notification')
+            .doc(item.id),
+        {
+          'isRead': true,
+          'readAt': FieldValue.serverTimestamp(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        },
+      );
+    }
+    await batch.commit();
+  }
+
+  Future<void> openNotification(
+    AdminNotificationHistoryModel item,
+  ) async {
+    await markAsRead(item.id);
+    final destination = item.navigationDestination?.trim();
+    if (destination != null && destination.isNotEmpty) {
+      Get.context?.go(destination);
+    }
   }
 }

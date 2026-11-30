@@ -34,12 +34,10 @@ class AdminAnalyticsController extends GetxController {
 
   int get previousHospitals => getPreviousMonthCount(hospitals);
 
-
 // ADMINS
   int get currentAdmins => getCurrentMonthCount(admins);
 
   int get previousAdmins => getPreviousMonthCount(admins);
-
 
 // HEALTH PROFESSIONALS
   int get currentHealthProfessionals =>
@@ -66,9 +64,7 @@ class AdminAnalyticsController extends GetxController {
     return records.where((record) {
       final date = record.createdAt;
 
-      return date != null &&
-          date.year == now.year &&
-          date.month == now.month;
+      return date != null && date.year == now.year && date.month == now.month;
     }).length;
   }
 
@@ -87,24 +83,24 @@ class AdminAnalyticsController extends GetxController {
   }
 
   String get hospitalsTrend => calculateTrend(
-    current: currentHospitals,
-    previous: previousHospitals,
-  );
+        current: currentHospitals,
+        previous: previousHospitals,
+      );
 
   String get emergenciesTrend => calculateTrend(
-    current: currentEmergencies,
-    previous: previousEmergencies,
-  );
+        current: currentEmergencies,
+        previous: previousEmergencies,
+      );
 
   String get adminsTrend => calculateTrend(
-    current: currentAdmins,
-    previous: previousAdmins,
-  );
+        current: currentAdmins,
+        previous: previousAdmins,
+      );
 
   String get healthProfessionalsTrend => calculateTrend(
-    current: currentHealthProfessionals,
-    previous: previousHealthProfessionals,
-  );
+        current: currentHealthProfessionals,
+        previous: previousHealthProfessionals,
+      );
 
   late StreamSubscription? _mothersSubscription,
       _adminsSubscription,
@@ -128,25 +124,7 @@ class AdminAnalyticsController extends GetxController {
     if (user == null) return;
 
     try {
-      final fid = await FirebaseNotificationService.getInstallationId();
-      if (fid == null ||
-          fid.trim().isEmpty ||
-          FirebaseReference.firebaseAuth.currentUser?.uid != user.uid) {
-        return;
-      }
-
-      await FirebaseReference.admins
-          .doc(user.uid)
-          .collection(FirebaseReference.notificationIdSubCollection)
-          .doc(user.uid)
-          .set(
-        {
-          'fid': fid,
-          'platform': 'web',
-          'lastUpdated': FieldValue.serverTimestamp(),
-        },
-        SetOptions(merge: true),
-      );
+      await FirebaseNotificationService.registerInstallation(user.uid);
     } catch (error) {
       FirebaseError.handle(error);
     }
@@ -189,9 +167,18 @@ class AdminAnalyticsController extends GetxController {
     final now = DateTime.now();
 
     final months = [
-      'Jan', 'Feb', 'Mar', 'Apr',
-      'May', 'Jun', 'Jul', 'Aug',
-      'Sep', 'Oct', 'Nov', 'Dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
 
     // Collect registration dates from collections
@@ -274,10 +261,10 @@ class AdminAnalyticsController extends GetxController {
           healthProfessionals.map((hp) => hp.countryValue).toList());
 
   List<CountryDataPoint> get adminsCountryData =>
-      calculateCountryDistribution(
-          admins.map((a) => a.country ?? '').toList());
+      calculateCountryDistribution(admins.map((a) => a.country ?? '').toList());
 
-  List<CountryDataPoint> calculateCountryDistribution(List<String> rawCountries) {
+  List<CountryDataPoint> calculateCountryDistribution(
+      List<String> rawCountries) {
     if (rawCountries.isEmpty) return [];
 
     final Map<String, int> countMap = {};
@@ -341,7 +328,8 @@ class AdminAnalyticsController extends GetxController {
   String _formatCountryName(String name) {
     final RegExp flagRegExp = RegExp(r'(\uD83C[\uDDE6-\uDDFF]{2})');
     final cleaned = name.replaceAll(flagRegExp, '').trim();
-    if (cleaned.isEmpty || cleaned.toLowerCase() == "unspecified") return "Unspecified";
+    if (cleaned.isEmpty || cleaned.toLowerCase() == "unspecified")
+      return "Unspecified";
     return cleaned.split(' ').map((word) {
       if (word.isEmpty) return '';
       return word[0].toUpperCase() + word.substring(1).toLowerCase();
@@ -355,7 +343,8 @@ class AdminAnalyticsController extends GetxController {
     if (lower.contains("kenya")) return "🇰🇪";
     if (lower.contains("uganda")) return "🇺🇬";
     if (lower.contains("south africa")) return "🇿🇦";
-    if (lower.contains("united states") || lower == "usa" || lower == "us") return "🇺🇸";
+    if (lower.contains("united states") || lower == "usa" || lower == "us")
+      return "🇺🇸";
     if (lower.contains("united kingdom") || lower == "uk") return "🇬🇧";
     if (lower.contains("canada")) return "🇨🇦";
     if (lower.contains("cameroon")) return "🇨🇲";

@@ -10,6 +10,7 @@ import 'package:jambomama_nigeria_admin_portal/shared/widgets/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/firebase/firebase_reference.dart';
+import '../../core/services/notification/firebase_notification_service.dart';
 import '../../shared/widgets/custom_scaffold.dart';
 
 class PendingApprovalPage extends GetView<AdminAccessController> {
@@ -180,6 +181,10 @@ class PendingApprovalPage extends GetView<AdminAccessController> {
 
   Future<void> _signOut(BuildContext context) async {
     try {
+      final uid = FirebaseReference.firebaseAuth.currentUser?.uid;
+      if (uid != null) {
+        await FirebaseNotificationService.removeCurrentInstallation(uid);
+      }
       await FirebaseReference.firebaseAuth.signOut();
       await const FlutterSecureStorage().delete(
         key: AppConstants.adminIdKey,

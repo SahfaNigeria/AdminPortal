@@ -22,7 +22,6 @@ class LoginLogic extends GetxController {
 
   RxBool isPasswordVisible = false.obs;
 
-
   RxBool isSubmitting = false.obs;
 
   LoginLogic({required this.flutterSecureStorage});
@@ -47,41 +46,32 @@ class LoginLogic extends GetxController {
     isLoginComplete.value = loginFormStateKey.currentState!.validate();
   }
 
-
   Future<void> adminLogin(BuildContext context) async {
-    try{
+    try {
       isSubmitting.value = true;
       final email = emailController.text.trim();
       final password = passwordController.text.trim();
 
-      final userCredential = await FirebaseReference.firebaseAuth.signInWithEmailAndPassword(
-          email: email,
-          password: password
-
-      );
-      if(userCredential.user?.uid != null){
-        final fid = await FirebaseNotificationService.getInstallationId();
-          await FirebaseReference.admins
-        .doc(userCredential.user?.uid ?? "")
-        .collection(FirebaseReference.notificationIdSubCollection).doc(userCredential.user?.uid ?? "").update({
-            'fid': fid,
-            'platform': 'web',
-            "lastUpdated": Timestamp.fromDate(DateTime.now()),
-          }).then((value) async{
-            isSubmitting.value = false;
-            await flutterSecureStorage.write( key: AppConstants.adminIdKey,  value: userCredential.user?.uid);
-            Get.focusScope?.unfocus();
-            context.goNamed(RouteHelpers.adminAnalytics);
-            emailController.clear();
-            passwordController.clear();
-          });
-      }else{
+      final userCredential = await FirebaseReference.firebaseAuth
+          .signInWithEmailAndPassword(email: email, password: password);
+      if (userCredential.user?.uid != null) {
+        await FirebaseNotificationService.registerInstallation(
+          userCredential.user!.uid,
+        );
+        isSubmitting.value = false;
+        await flutterSecureStorage.write(
+          key: AppConstants.adminIdKey,
+          value: userCredential.user?.uid,
+        );
+        Get.focusScope?.unfocus();
+        context.goNamed(RouteHelpers.adminAnalytics);
+        emailController.clear();
+        passwordController.clear();
+      } else {
         isSubmitting.value = false;
         AppToast.error("Something went wrong");
-
       }
-
-    }catch(e){
+    } catch (e) {
       log("Admin Login Error $e");
       isSubmitting.value = false;
       FirebaseError.handle(e);

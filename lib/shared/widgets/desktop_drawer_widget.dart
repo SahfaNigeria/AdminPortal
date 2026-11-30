@@ -9,6 +9,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/routes/route_helper.dart';
 import '../../core/theme/colors.dart';
+import '../../core/firebase/firebase_reference.dart';
+import '../../core/services/notification/firebase_notification_service.dart';
 import 'admin_identity_widget.dart';
 import 'app_text.dart';
 import 'custom_list_tile.dart';
@@ -79,7 +81,8 @@ class DesktopDraweWidget extends StatelessWidget {
                             textSize: 14,
                             text: "Analytics",
                             iconData: FontAwesomeIcons.chartPie,
-                            enabled: currentRoute == RouteHelpers.adminAnalytics,
+                            enabled:
+                                currentRoute == RouteHelpers.adminAnalytics,
                             onTap: () =>
                                 context.goNamed(RouteHelpers.adminAnalytics),
                           ),
@@ -104,7 +107,8 @@ class DesktopDraweWidget extends StatelessWidget {
                             textSize: 14,
                             text: "Hospitals",
                             iconData: FontAwesomeIcons.hospital,
-                            enabled: currentRoute == RouteHelpers.adminHospitals,
+                            enabled:
+                                currentRoute == RouteHelpers.adminHospitals,
                             onTap: () =>
                                 context.goNamed(RouteHelpers.adminHospitals),
                           ),
@@ -151,8 +155,14 @@ class DesktopDraweWidget extends StatelessWidget {
                 iconData: FontAwesomeIcons.rightFromBracket,
                 activeColor: AppColors.primary,
                 inactiveColor: AppColors.primary,
-                onTap: () {
-                  AppHelpers.clearStorage();
+                onTap: () async {
+                  final uid = FirebaseReference.firebaseAuth.currentUser?.uid;
+                  if (uid != null) {
+                    await FirebaseNotificationService.removeCurrentInstallation(
+                        uid);
+                  }
+                  await FirebaseReference.firebaseAuth.signOut();
+                  await AppHelpers.clearStorage();
                   context.goNamed(RouteHelpers.adminLogin);
                 },
               ),

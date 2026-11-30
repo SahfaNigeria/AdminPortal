@@ -7,6 +7,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/routes/route_helper.dart';
 import '../../core/theme/colors.dart';
+import '../../core/firebase/firebase_reference.dart';
+import '../../core/services/notification/firebase_notification_service.dart';
+import '../../shared/utils/app_helpers.dart';
 import 'admin_identity_widget.dart';
 import 'app_text.dart';
 import 'custom_list_tile.dart';
@@ -268,8 +271,16 @@ class _AppDrawerState extends State<AppDrawer> {
                     iconData: FontAwesomeIcons.rightFromBracket,
                     activeColor: AppColors.primary,
                     inactiveColor: AppColors.primary,
-                    onTap: () {
+                    onTap: () async {
                       Navigator.of(context).pop();
+                      final uid =
+                          FirebaseReference.firebaseAuth.currentUser?.uid;
+                      if (uid != null) {
+                        await FirebaseNotificationService
+                            .removeCurrentInstallation(uid);
+                      }
+                      await FirebaseReference.firebaseAuth.signOut();
+                      await AppHelpers.clearStorage();
                       context.goNamed(RouteHelpers.adminLogin);
                     },
                   ),

@@ -6,14 +6,14 @@ import '../../core/theme/colors.dart';
 import '../../shared/widgets/app_text.dart';
 import 'notification_tool_tip_widget_controller.dart';
 
-class NotificationToolTipWidget extends GetView<NotificationToolTipWidgetController> {
+class NotificationToolTipWidget
+    extends GetView<NotificationToolTipWidgetController> {
   final VoidCallback? onClose;
 
   const NotificationToolTipWidget({
     Key? key,
     this.onClose,
   }) : super(key: key);
-
 
   @override
   Widget build(BuildContext context) {
@@ -95,22 +95,95 @@ class NotificationToolTipWidget extends GetView<NotificationToolTipWidgetControl
             ),
 
             const Divider(height: 1, color: Color(0xFFEEEEEE)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+              child: Obx(
+                () => Wrap(
+                  spacing: 5,
+                  runSpacing: 5,
+                  children: [
+                    for (final label in const [
+                      'All',
+                      'Unread',
+                      'Read',
+                      'Emergency',
+                      'Registrations',
+                      'Approvals',
+                    ])
+                      InkWell(
+                        onTap: () => controller.setFilter(label),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: controller.filter.value == label
+                                ? AppColors.primary
+                                : Colors.grey.shade100,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: AppText(
+                            text: label,
+                            size: 9.5,
+                            color: controller.filter.value == label
+                                ? Colors.white
+                                : AppColors.textSecondary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
 
             // Notifications List
             Flexible(
               child: SingleChildScrollView(
                 child: Obx(() {
+                  if (controller.isLoading.value) {
+                    return const SizedBox(
+                      height: 180,
+                      child: Center(
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    );
+                  }
+                  if (controller.loadError.value != null) {
+                    return SizedBox(
+                      height: 180,
+                      child: Center(
+                        child: AppText(
+                          text: controller.loadError.value!,
+                          color: AppColors.textSecondary,
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    );
+                  }
+                  if (controller.filteredNotifications.isEmpty) {
+                    return const SizedBox(
+                      height: 180,
+                      child: Center(
+                        child: AppText(
+                          text: 'No notifications',
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    );
+                  }
                   return Column(
-                    children: controller.notifications.map((item) {
+                    children: controller.filteredNotifications.map((item) {
                       return InkWell(
-                        onTap: () => controller.toggleNotificationRead(item.id),
+                        onTap: () => controller.openNotification(item),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 16,
                             vertical: 11,
                           ),
                           decoration: BoxDecoration(
-                            color: item.isUnread
+                            color: !item.isRead
                                 ? AppColors.primary.withValues(alpha: 0.03)
                                 : Colors.white,
                             border: const Border(
@@ -128,14 +201,23 @@ class NotificationToolTipWidget extends GetView<NotificationToolTipWidgetControl
                                 width: 36,
                                 height: 36,
                                 decoration: BoxDecoration(
-                                  color: item.iconBgColor,
+                                  color: item.priority == 'emergency'
+                                      ? const Color(0xFFFEF2F2)
+                                      : AppColors.primary
+                                          .withValues(alpha: 0.08),
                                   shape: BoxShape.circle,
                                 ),
                                 child: Center(
                                   child: FaIcon(
-                                    item.icon,
+                                    item.priority == 'emergency'
+                                        ? FontAwesomeIcons.triangleExclamation
+                                        : item.category == 'approval'
+                                            ? FontAwesomeIcons.circleCheck
+                                            : FontAwesomeIcons.userPlus,
                                     size: 15,
-                                    color: item.iconColor,
+                                    color: item.priority == 'emergency'
+                                        ? const Color(0xFFB91C1C)
+                                        : AppColors.primary,
                                   ),
                                 ),
                               ),
@@ -152,7 +234,7 @@ class NotificationToolTipWidget extends GetView<NotificationToolTipWidgetControl
                                           child: AppText(
                                             text: item.title,
                                             size: 12.5,
-                                            fontWeight: item.isUnread
+                                            fontWeight: !item.isRead
                                                 ? FontWeight.bold
                                                 : FontWeight.w600,
                                             color: AppColors.textPrimary,
@@ -162,7 +244,9 @@ class NotificationToolTipWidget extends GetView<NotificationToolTipWidgetControl
                                         ),
                                         const SizedBox(width: 6),
                                         AppText(
-                                          text: item.timeAgo,
+                                          text: item.createdAt == null
+                                              ? ''
+                                              : '${item.createdAt!.hour.toString().padLeft(2, '0')}:${item.createdAt!.minute.toString().padLeft(2, '0')}',
                                           size: 10.5,
                                           color: AppColors.textSecondary,
                                         ),
@@ -170,7 +254,7 @@ class NotificationToolTipWidget extends GetView<NotificationToolTipWidgetControl
                                     ),
                                     const SizedBox(height: 3),
                                     AppText(
-                                      text: item.message,
+                                      text: item.body,
                                       size: 11.5,
                                       color: AppColors.textSecondary,
                                       maxLines: 2,
@@ -181,7 +265,7 @@ class NotificationToolTipWidget extends GetView<NotificationToolTipWidgetControl
                               ),
 
                               // Unread Indicator Dot
-                              if (item.isUnread) ...[
+                              if (!item.isRead) ...[
                                 const SizedBox(width: 8),
                                 Container(
                                   margin: const EdgeInsets.only(top: 4),

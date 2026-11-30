@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:developer';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:jambomama_nigeria_admin_portal/core/firebase/firebase_reference.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/constants/app_constants.dart';
@@ -9,7 +10,9 @@ import 'package:jambomama_nigeria_admin_portal/shared/utils/toast.dart';
 class FirebaseNotificationService {
   static final FirebaseMessaging _messaging = FirebaseMessaging.instance;
   static String? fid;
-  static String? get fidValue =>  fid;
+  static String? get fidValue => fid;
+  static String? get fcmTokenValue => _fcmToken;
+  static String? _fcmToken;
 
   static Future<bool> requestFcmPermission() async {
     try {
@@ -69,6 +72,58 @@ class FirebaseNotificationService {
     }
   }
 
+  static Future<String?> getWebPushToken() async {
+    try {
+      final token = await _messaging.getToken(
+        vapidKey: AppConstants.vapidKey,
+      );
+      _fcmToken = token;
+      return token;
+    } catch (e, stackTrace) {
+      log("FCM web push token error: $e");
+      log(stackTrace.toString());
+      return null;
+    }
+  }
+
+  static Future<void> registerInstallation(String adminId) async {
+    if (fid == null || fid!.trim().isEmpty) {
+      await initialize();
+    }
+    final installationId = fid?.trim();
+    if (installationId == null || installationId.isEmpty) return;
+
+    final fcmToken = await getWebPushToken();
+    await FirebaseReference.admins
+        .doc(adminId)
+        .collection(FirebaseReference.notificationIdSubCollection)
+        .doc(installationId)
+        .set({
+      'fid': installationId,
+      'fcmToken': fcmToken,
+      'adminId': adminId,
+      'platform': 'web',
+      'notificationsEnabled': fcmToken != null,
+      'active': fcmToken != null,
+      'lastUpdated': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  static Future<void> removeCurrentInstallation(String adminId) async {
+    final installationId = fid?.trim();
+    if (installationId == null || installationId.isEmpty) return;
+
+    await FirebaseReference.admins
+        .doc(adminId)
+        .collection(FirebaseReference.notificationIdSubCollection)
+        .doc(installationId)
+        .update({
+      'active': false,
+      'notificationsEnabled': false,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
 
   // static Future<void> initialize() async {
   //   try {
@@ -129,6 +184,4 @@ class FirebaseNotificationService {
       print('FCM registration failed: FID is null');
     }
   }
-
-
 }

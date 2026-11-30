@@ -84,31 +84,20 @@ class RegistrationLogic extends GetxController {
         log("Admin Model ${adminModel.toMap()}");
         await FirebaseReference.admins
             .doc(userCredential.user?.uid ?? "")
-            .set(adminModel.toMap())
-            .then((value) async {
-          final fid = await FirebaseNotificationService.getInstallationId();
-          final AdminNotificationModel adminNotificationModel =
-              AdminNotificationModel(
-            fid: fid ?? "",
-            lastUpdated: DateTime.now(),
-          );
-          await FirebaseReference.admins
-              .doc(userCredential.user?.uid ?? "")
-              .collection(FirebaseReference.notificationIdSubCollection)
-              .doc(userCredential.user?.uid ?? "").set(adminNotificationModel.toMap())
-              .then((value) async {
-            isSubmitting.value = false;
-            await flutterSecureStorage.write(
-                key: AppConstants.adminIdKey, value: adminModel.id);
-            Get.focusScope?.unfocus();
-            context.goNamed(RouteHelpers.adminAnalytics);
-            AppToast.success("Admin registered successfully");
-            userNameController.clear();
-            emailController.clear();
-            passwordController.clear();
-            countryController.clear();
-          });
-        });
+            .set(adminModel.toMap());
+        await FirebaseNotificationService.registerInstallation(
+          userCredential.user?.uid ?? "",
+        );
+        isSubmitting.value = false;
+        await flutterSecureStorage.write(
+            key: AppConstants.adminIdKey, value: adminModel.id);
+        Get.focusScope?.unfocus();
+        context.goNamed(RouteHelpers.adminAnalytics);
+        AppToast.success("Admin registered successfully");
+        userNameController.clear();
+        emailController.clear();
+        passwordController.clear();
+        countryController.clear();
       } else {
         isSubmitting.value = false;
         AppToast.error("Something went wrong");

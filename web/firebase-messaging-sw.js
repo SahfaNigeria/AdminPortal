@@ -18,4 +18,39 @@ const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage((payload) => {
   console.log("Background notification received:", payload);
+  if (payload.notification) return;
+
+  const data = payload.data || {};
+  const title = data.title || "JamboMama Notification";
+  const options = {
+    body: data.body || "",
+    icon: "/icons/Icon-192.png",
+    badge: "/icons/Icon-192.png",
+    tag: data.notificationId || undefined,
+    requireInteraction: data.priority === "emergency",
+    data: data,
+  };
+
+  return self.registration.showNotification(title, options);
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const data = event.notification.data || {};
+  const destination = data.navigationDestination || "/admin/analytics";
+
+  event.waitUntil(
+    clients.matchAll({type: "window", includeUncontrolled: true}).then((windowClients) => {
+      for (const client of windowClients) {
+        if (client.url && "focus" in client) {
+          client.focus();
+          if ("navigate" in client) {
+            client.navigate(destination);
+          }
+          return;
+        }
+      }
+      return clients.openWindow(destination);
+    })
+  );
 });
