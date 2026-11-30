@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:get/get.dart';
 import 'package:jambomama_nigeria_admin_portal/core/firebase/firebase_reference.dart';
+import 'package:jambomama_nigeria_admin_portal/core/services/notification/firebase_notification_service.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/model/admin_model.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/model/emergency_assessment_model.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/model/hospital_model.dart';
@@ -113,11 +115,41 @@ class AdminAnalyticsController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    unawaited(_updateCurrentUserFid());
     listenToMothers();
     listenToAdmins();
     listenToHealthProfessionals();
     listenToHospitals();
     listenToEmergencyAssessments();
+  }
+
+  Future<void> _updateCurrentUserFid() async {
+    final user = FirebaseReference.firebaseAuth.currentUser;
+    if (user == null) return;
+
+    try {
+      final fid = await FirebaseNotificationService.getInstallationId();
+      if (fid == null ||
+          fid.trim().isEmpty ||
+          FirebaseReference.firebaseAuth.currentUser?.uid != user.uid) {
+        return;
+      }
+
+      await FirebaseReference.admins
+          .doc(user.uid)
+          .collection(FirebaseReference.notificationIdSubCollection)
+          .doc(user.uid)
+          .set(
+        {
+          'fid': fid,
+          'platform': 'web',
+          'lastUpdated': FieldValue.serverTimestamp(),
+        },
+        SetOptions(merge: true),
+      );
+    } catch (error) {
+      FirebaseError.handle(error);
+    }
   }
 
   void listenToMothers() {
