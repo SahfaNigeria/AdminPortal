@@ -5,6 +5,7 @@ import 'package:jambomama_nigeria_admin_portal/core/component/admin/admin_shell.
 import 'package:jambomama_nigeria_admin_portal/modules/authentication/login/login_view.dart';
 import 'package:jambomama_nigeria_admin_portal/modules/authentication/pending_approval_page.dart';
 import 'package:jambomama_nigeria_admin_portal/modules/authentication/registration/registration_view.dart';
+import 'package:jambomama_nigeria_admin_portal/modules/not_found/PageNotFound.dart';
 import 'package:jambomama_nigeria_admin_portal/modules/profile/access/admin_access_controller.dart';
 import 'package:jambomama_nigeria_admin_portal/modules/profile/access/no_tabs_assigned_page.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/utils/app_helpers.dart';
@@ -33,7 +34,7 @@ class RouteHelpers {
 
   static final GoRouter goRouter = GoRouter(
     navigatorKey: Get.key,
-    // errorBuilder: (context, state) => ErrorPage(),
+    errorBuilder: (context, state) => const PageNotFound(),
     initialLocation: "/admin/login",
     routes: [
       GoRoute(
@@ -220,7 +221,6 @@ class RouteHelpers {
       //   pageBuilder: GoTransitions.fade,
       // ),
     ],
-
     redirect: (context, state) async {
       final loggedIn = await AppHelpers.isLoggedIn;
       final location = state.matchedLocation;
