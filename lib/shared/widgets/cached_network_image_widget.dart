@@ -35,6 +35,12 @@ class CachedNetworkImageWidget extends StatelessWidget {
             width: width,
             height: height,
             fit: fit,
+            memCacheWidth: width?.isFinite == true
+                ? ((width! * 1.5).round()).clamp(1, 4096).toInt()
+                : null,
+            memCacheHeight: height?.isFinite == true
+                ? ((height! * 1.5).round()).clamp(1, 4096).toInt()
+                : null,
             placeholder: (context, url) =>
                 placeholder ??
                 const Center(
@@ -59,7 +65,7 @@ class CachedNetworkImageWidget extends StatelessWidget {
   }
 
   Widget _errorWidget() {
-    return  errorWidget ??
+    return errorWidget ??
         Icon(
           Icons.broken_image_outlined,
           color: AppColors.textSecondary,

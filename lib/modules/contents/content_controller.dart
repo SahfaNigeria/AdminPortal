@@ -62,7 +62,10 @@ class ContentController extends GetxController {
   final thirdParagraphControllers = <String, TextEditingController>{};
   final timeTextControllers = <String, TextEditingController>{};
 
-  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _contentsSubscription;
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>?
+      _contentsSubscription;
+  String _filteredContentsSignature = '';
+  List<ContentModel> _filteredContentsCache = const [];
 
   @override
   void onInit() {
@@ -115,9 +118,7 @@ class ContentController extends GetxController {
 
   void _subscribeToContents() {
     isLoading.value = true;
-    _contentsSubscription = FirebaseReference.contents
-        .snapshots()
-        .listen(
+    _contentsSubscription = FirebaseReference.contents.snapshots().listen(
       (snapshot) {
         final items = snapshot.docs
             .map((doc) => ContentModel.fromFirestore(doc))
@@ -149,8 +150,17 @@ class ContentController extends GetxController {
     final moduleFilter = selectedModuleFilter.value;
     final typeFilter = selectedTypeFilter.value;
     final statusFilter = selectedStatusFilter.value;
+    final sourceSignature = contentsList
+        .map((item) => '${item.id}:${identityHashCode(item)}')
+        .join('|');
+    final signature =
+        '$sourceSignature|$query|$moduleFilter|$typeFilter|$statusFilter';
 
-    return contentsList.where((item) {
+    if (signature == _filteredContentsSignature) {
+      return _filteredContentsCache;
+    }
+
+    final results = contentsList.where((item) {
       // Module filter
       if (moduleFilter != 'All' && item.module != moduleFilter) {
         return false;
@@ -171,8 +181,8 @@ class ContentController extends GetxController {
         final matchesSubType = item.subType.toLowerCase().contains(query);
         final matchesType = item.type.toLowerCase().contains(query);
 
-        bool matchesTitle = item.title.values
-            .any((text) => text.toLowerCase().contains(query));
+        bool matchesTitle =
+            item.title.values.any((text) => text.toLowerCase().contains(query));
         bool matchesFirst = item.firstParagraph.values
             .any((text) => text.toLowerCase().contains(query));
         bool matchesSec = item.secParagraph.values
@@ -194,6 +204,9 @@ class ContentController extends GetxController {
 
       return true;
     }).toList();
+    _filteredContentsSignature = signature;
+    _filteredContentsCache = results;
+    return results;
   }
 
   // Stats getters
@@ -233,7 +246,8 @@ class ContentController extends GetxController {
         selectedImageName.value = pickedFile.name;
         selectedImageContentType.value =
             _imageContentType(pickedFile.mimeType, pickedFile.name);
-        AppToast.info('Image selected. Click "Save Content" to upload and save.');
+        AppToast.info(
+            'Image selected. Click "Save Content" to upload and save.');
       }
     } catch (e) {
       AppToast.error('Failed to select image from gallery.');
@@ -324,9 +338,11 @@ class ContentController extends GetxController {
 
     for (var lang in supportedLanguages) {
       titleControllers[lang]?.text = content.title[lang] ?? '';
-      firstParagraphControllers[lang]?.text = content.firstParagraph[lang] ?? '';
+      firstParagraphControllers[lang]?.text =
+          content.firstParagraph[lang] ?? '';
       secParagraphControllers[lang]?.text = content.secParagraph[lang] ?? '';
-      thirdParagraphControllers[lang]?.text = content.thirdParagraph[lang] ?? '';
+      thirdParagraphControllers[lang]?.text =
+          content.thirdParagraph[lang] ?? '';
       timeTextControllers[lang]?.text = content.timeText[lang] ?? '';
     }
   }
@@ -354,7 +370,8 @@ class ContentController extends GetxController {
     }
 
     // Ensure at least English or one language title is populated
-    final hasAnyTitle = titleControllers.values.any((c) => c.text.trim().isNotEmpty);
+    final hasAnyTitle =
+        titleControllers.values.any((c) => c.text.trim().isNotEmpty);
     if (!hasAnyTitle) {
       AppToast.error('Please enter a title for at least one language.');
       return;
@@ -460,7 +477,8 @@ class ContentController extends GetxController {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 28),
+            Icon(Icons.warning_amber_rounded,
+                color: Colors.redAccent, size: 28),
             SizedBox(width: 10),
             AppText(
               text: 'Delete Content',

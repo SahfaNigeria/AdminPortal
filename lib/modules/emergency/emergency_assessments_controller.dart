@@ -190,7 +190,7 @@ class EmergencyAssessmentsController extends GetxController {
   String statusLabel(String status) {
     switch (status) {
       case 'pending_review':
-        return 'Pending review';
+        return 'Pending';
       case 'in_progress':
         return 'In progress';
       case 'resolved':
