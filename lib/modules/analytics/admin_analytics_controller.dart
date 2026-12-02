@@ -181,31 +181,19 @@ class AdminAnalyticsController extends GetxController {
       'Dec',
     ];
 
-    // Collect registration dates from collections
-    final dates = <DateTime>[];
-
-    dates.addAll(
-      hospitals.map((e) => e.createdAt).whereType<DateTime>(),
-    );
-
-    dates.addAll(
-      admins.map((e) => e.createdAt).whereType<DateTime>(),
-    );
-
-    dates.addAll(
-      healthProfessionals.map((e) => e.createdAt).whereType<DateTime>(),
-    );
+    final counts = List<int>.filled(12, 0);
+    for (final date in _registrationDates()) {
+      if (date.year == now.year) {
+        counts[date.month - 1]++;
+      }
+    }
 
     return List.generate(12, (index) {
       final month = index + 1;
 
-      final count = dates.where((date) {
-        return date.year == now.year && date.month == month;
-      }).length;
-
       return NewUserDataPoint(
         label: months[index],
-        value: count.toDouble(),
+        value: counts[index].toDouble(),
         month: month,
         year: now.year,
       );
@@ -214,34 +202,38 @@ class AdminAnalyticsController extends GetxController {
 
   List<NewUserDataPoint> get yearlyChartData {
     final now = DateTime.now();
-
-    final dates = <DateTime>[];
-
-    dates.addAll(
-      hospitals.map((e) => e.createdAt).whereType<DateTime>(),
-    );
-
-    dates.addAll(
-      admins.map((e) => e.createdAt).whereType<DateTime>(),
-    );
-
-    dates.addAll(
-      healthProfessionals.map((e) => e.createdAt).whereType<DateTime>(),
-    );
+    final firstYear = now.year - 4;
+    final counts = List<int>.filled(5, 0);
+    for (final date in _registrationDates()) {
+      if (date.year >= firstYear && date.year <= now.year) {
+        counts[date.year - firstYear]++;
+      }
+    }
 
     return List.generate(5, (index) {
-      final year = now.year - 4 + index;
-
-      final count = dates.where((date) {
-        return date.year == year;
-      }).length;
+      final year = firstYear + index;
 
       return NewUserDataPoint(
         label: year.toString(),
-        value: count.toDouble(),
+        value: counts[index].toDouble(),
         year: year,
       );
     });
+  }
+
+  Iterable<DateTime> _registrationDates() sync* {
+    for (final hospital in hospitals) {
+      final createdAt = hospital.createdAt;
+      if (createdAt != null) yield createdAt;
+    }
+    for (final admin in admins) {
+      final createdAt = admin.createdAt;
+      if (createdAt != null) yield createdAt;
+    }
+    for (final professional in healthProfessionals) {
+      final createdAt = professional.createdAt;
+      if (createdAt != null) yield createdAt;
+    }
   }
 
   // COUNTRY DISTRIBUTION DATA

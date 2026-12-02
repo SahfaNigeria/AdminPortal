@@ -13,6 +13,7 @@ class FirebaseNotificationService {
   static String? get fidValue => fid;
   static String? get fcmTokenValue => _fcmToken;
   static String? _fcmToken;
+  static Future<void>? _initializationFuture;
 
   static Future<bool> requestFcmPermission() async {
     try {
@@ -63,11 +64,11 @@ class FirebaseNotificationService {
         const Duration(seconds: 30),
       );
 
-      print('Retrieved FID: $fid');
+      log('Retrieved FID: $fid');
       return fid;
     } catch (e, stackTrace) {
-      print('FCM registration failed: $e');
-      print(stackTrace);
+      log('FCM registration failed: $e');
+      log(stackTrace.toString());
       return null;
     }
   }
@@ -159,29 +160,42 @@ class FirebaseNotificationService {
   //   }
   // }
 
-  static Future<void> initialize() async {
-    print('========== FCM INITIALIZATION STARTED ==========');
+  static Future<void> initialize() {
+    final pendingInitialization = _initializationFuture;
+    if (pendingInitialization != null) return pendingInitialization;
+
+    final initialization = _initialize();
+    _initializationFuture = initialization;
+    return initialization.whenComplete(() {
+      if (identical(_initializationFuture, initialization)) {
+        _initializationFuture = null;
+      }
+    });
+  }
+
+  static Future<void> _initialize() async {
+    log('========== FCM INITIALIZATION STARTED ==========');
 
     final permissionGranted = await requestFcmPermission();
 
-    print('Permission granted: $permissionGranted');
+    log('Permission granted: $permissionGranted');
 
     if (!permissionGranted) {
-      print('FCM initialization stopped: Permission denied');
+      log('FCM initialization stopped: Permission denied');
       return;
     }
 
-    print('Starting FID registration...');
+    log('Starting FID registration...');
 
     final installationId = await getInstallationId();
 
-    print('Installation ID result: $installationId');
+    log('Installation ID result: $installationId');
 
     if (installationId != null) {
       fid = installationId;
-      print('FCM registration successful: $fid');
+      log('FCM registration successful: $fid');
     } else {
-      print('FCM registration failed: FID is null');
+      log('FCM registration failed: FID is null');
     }
   }
 }

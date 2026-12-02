@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
@@ -21,11 +22,10 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-  // if (kReleaseMode) {
-  //   await FirebaseNotificationService.initialize();
-  // }
-  await FirebaseNotificationService.initialize();
   runApp(const MyApp());
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(FirebaseNotificationService.initialize());
+  });
 }
 
 class MyApp extends StatelessWidget {
