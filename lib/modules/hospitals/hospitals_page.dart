@@ -562,6 +562,7 @@ class HospitalsPage extends GetView<HospitalPageController> {
         IdName: "ID:",
         userRole: "Hospital",
         status: isVerified ? "Approved" : "Pending",
+        email: hospital.email.isNotEmpty ? hospital.email : null,
         phoneNumber:
             hospital.phoneNumber.isNotEmpty ? hospital.phoneNumber : null,
         registrationDate: hospital.createdAt?.toString(),

@@ -5,6 +5,7 @@ class HospitalModel {
   final String address;
   final DateTime? createdAt;
   final String district;
+  final String email;
   final double latitude;
   final GeoPoint? location;
   final double longitude;
@@ -21,6 +22,7 @@ class HospitalModel {
     required this.address,
     this.createdAt,
     required this.district,
+    this.email = '',
     required this.latitude,
     this.location,
     required this.longitude,
@@ -38,6 +40,7 @@ class HospitalModel {
     String? address,
     DateTime? createdAt,
     String? district,
+    String? email,
     double? latitude,
     GeoPoint? location,
     double? longitude,
@@ -54,6 +57,7 @@ class HospitalModel {
       address: address ?? this.address,
       createdAt: createdAt ?? this.createdAt,
       district: district ?? this.district,
+      email: email ?? this.email,
       latitude: latitude ?? this.latitude,
       location: location ?? this.location,
       longitude: longitude ?? this.longitude,
@@ -88,6 +92,7 @@ class HospitalModel {
       address: data['address'] ?? data['addressValue'] ?? '',
       createdAt: (data['createdAt'] as Timestamp?)?.toDate(),
       district: data['district'] ?? data['districtValue'] ?? '',
+      email: data['email'] ?? '',
       latitude: (data['latitude'] is num) ? (data['latitude'] as num).toDouble() : 0.0,
       location: data['location'] as GeoPoint?,
       longitude: (data['longitude'] is num) ? (data['longitude'] as num).toDouble() : 0.0,
@@ -111,6 +116,7 @@ class HospitalModel {
               ? json['createdAt']
               : null,
       district: json['district'] ?? json['districtValue'] ?? '',
+      email: json['email'] ?? '',
       latitude: (json['latitude'] is num) ? (json['latitude'] as num).toDouble() : 0.0,
       location: json['location'] as GeoPoint?,
       longitude: (json['longitude'] is num) ? (json['longitude'] as num).toDouble() : 0.0,
@@ -137,6 +143,7 @@ class HospitalModel {
       'address': address,
       'createdAt': createdAt != null ? Timestamp.fromDate(createdAt!) : null,
       'district': district,
+      'email': email,
       'latitude': latitude,
       'location': location,
       'longitude': longitude,

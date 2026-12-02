@@ -5,6 +5,7 @@ import 'app_text.dart';
 import 'custom_app_button.dart';
 import 'custom_circle_avatar_widget.dart';
 import 'custom_expandable_widget.dart';
+import 'copy_to_clipboard_widget.dart';
 
 /// A reusable expandable tile widget for displaying user information.
 ///
@@ -227,6 +228,12 @@ class UsersExpandableWidget extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(width: 6),
+          if (value.trim().isNotEmpty)
+            CopyToClipboardButton(
+              value: value,
+              label: label,
+            ),
         ],
       ),
     );
@@ -287,7 +294,7 @@ class UsersExpandableWidget extends StatelessWidget {
 
     if (additionalDetails != null) {
       additionalDetails!.forEach((key, val) {
-        if (val.isNotEmpty) {
+        if (val.trim().isNotEmpty) {
           tiles.add(
             _buildDetailTile(
               icon: Icons.info_outline_rounded,
@@ -339,6 +346,12 @@ class UsersExpandableWidget extends StatelessWidget {
               color: AppColors.textPrimary,
             ),
           ),
+          if (userName.trim().isNotEmpty)
+            CopyToClipboardButton(
+              value: userName,
+              label:
+                  userRole == 'Hospital' ? 'hospital name' : 'name or username',
+            ),
           if (status != null && status!.isNotEmpty) ...[
             const SizedBox(width: 8),
             _buildStatusChip(status!),
@@ -348,11 +361,24 @@ class UsersExpandableWidget extends StatelessWidget {
       subtitleWidget: Row(
         children: [
           Flexible(
-            child: AppText(
-              text: "${IdName} $userId",
-              size: 12,
-              fontWeight: FontWeight.w500,
-              color: AppColors.textSecondary,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: AppText(
+                    text: "${IdName} $userId",
+                    size: 12,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.textSecondary,
+                    maxLines: 1,
+                  ),
+                ),
+                if (userId.trim().isNotEmpty)
+                  CopyToClipboardButton(
+                    value: userId,
+                    label: userRole == 'Hospital' ? 'hospital ID' : 'user ID',
+                  ),
+              ],
             ),
           ),
           if (userRole != null && userRole!.isNotEmpty) ...[

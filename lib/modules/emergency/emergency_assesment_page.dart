@@ -2,7 +2,6 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
 import 'package:jambomama_nigeria_admin_portal/core/theme/colors.dart';
 import 'package:material_ui/material_ui.dart';
-
 import '../../shared/model/emergency_assessment_model.dart';
 import '../../shared/model/mothers_model.dart';
 import '../../shared/widgets/app_text.dart';
@@ -12,6 +11,7 @@ import '../../shared/widgets/dash_board_section_widget.dart';
 import '../../shared/widgets/custom_search_text_field.dart';
 import '../../shared/widgets/custom_circular_progress_indicator.dart';
 import '../../shared/widgets/statistics_card_widget.dart';
+import '../../shared/widgets/copy_to_clipboard_widget.dart';
 import 'emergency_assessments_controller.dart';
 
 class EmergencyAssessmentPage extends GetView<EmergencyAssessmentsController> {
@@ -295,19 +295,44 @@ class EmergencyAssessmentPage extends GetView<EmergencyAssessmentsController> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      AppText(
-                        text: patientName,
-                        size: 16,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
-                        maxLines: 1,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: AppText(
+                              text: patientName,
+                              size: 16,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textPrimary,
+                              maxLines: 1,
+                            ),
+                          ),
+                          if (patientName.trim().isNotEmpty)
+                            CopyToClipboardButton(
+                              value: patientName,
+                              label: 'patient name',
+                              iconSize: 13,
+                            ),
+                        ],
                       ),
                       const SizedBox(height: 3),
-                      AppText(
-                        text: 'Patient  •  ${_shortId(assessment.userId)}',
-                        size: 11,
-                        color: AppColors.textSecondary,
-                        maxLines: 1,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: AppText(
+                              text:
+                                  'Patient  •  ${_shortId(assessment.userId)}',
+                              size: 11,
+                              color: AppColors.textSecondary,
+                              maxLines: 1,
+                            ),
+                          ),
+                          if (assessment.userId?.trim().isNotEmpty == true)
+                            CopyToClipboardButton(
+                              value: assessment.userId!,
+                              label: 'user ID',
+                              iconSize: 12,
+                            ),
+                        ],
                       ),
                     ],
                   ),
@@ -522,11 +547,23 @@ class EmergencyAssessmentPage extends GetView<EmergencyAssessmentsController> {
       runSpacing: 9,
       children: [
         if (mother.phoneNumber.trim().isNotEmpty)
-          _buildContactItem(FontAwesomeIcons.phone, mother.phoneNumber),
+          _buildContactItem(
+            FontAwesomeIcons.phone,
+            mother.phoneNumber,
+            'phone number',
+          ),
         if (mother.email.trim().isNotEmpty)
-          _buildContactItem(FontAwesomeIcons.envelope, mother.email),
+          _buildContactItem(
+            FontAwesomeIcons.envelope,
+            mother.email,
+            'email address',
+          ),
         if (location.isNotEmpty)
-          _buildContactItem(FontAwesomeIcons.locationDot, location),
+          _buildContactItem(
+            FontAwesomeIcons.locationDot,
+            location,
+            'location',
+          ),
       ],
     );
   }
@@ -655,15 +692,25 @@ class EmergencyAssessmentPage extends GetView<EmergencyAssessmentsController> {
   Widget _buildCaseId(String id) {
     return Align(
       alignment: Alignment.centerLeft,
-      child: AppText(
-        text: 'Case ID: $id',
-        size: 10,
-        color: AppColors.textSecondary,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppText(
+            text: 'Case ID: $id',
+            size: 10,
+            color: AppColors.textSecondary,
+          ),
+          CopyToClipboardButton(
+            value: id,
+            label: 'case ID',
+            iconSize: 12,
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildContactItem(FaIconData icon, String text) {
+  Widget _buildContactItem(FaIconData icon, String text, String copyLabel) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -677,6 +724,12 @@ class EmergencyAssessmentPage extends GetView<EmergencyAssessmentsController> {
             color: AppColors.textSecondary,
             maxLines: 1,
           ),
+        ),
+        const SizedBox(width: 4),
+        CopyToClipboardButton(
+          value: text,
+          label: copyLabel,
+          iconSize: 12,
         ),
       ],
     );
