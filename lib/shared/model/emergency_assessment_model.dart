@@ -67,11 +67,17 @@ class EmergencyAssessmentModel {
 
   DateTime? get createdAt => timestamp;
 
-  static String? _countryValue(dynamic countryValue, dynamic country) {
-    final primary = countryValue?.toString().trim() ?? '';
-    if (primary.isNotEmpty) return primary;
-    final fallback = country?.toString().trim() ?? '';
-    return fallback.isEmpty ? null : fallback;
+  static String? _countryValue(dynamic countryValue, dynamic country, [dynamic defaultCountry, dynamic nationality, dynamic countryName]) {
+    final val1 = countryValue?.toString().trim() ?? '';
+    if (val1.isNotEmpty) return val1;
+    final val2 = country?.toString().trim() ?? '';
+    if (val2.isNotEmpty) return val2;
+    final val3 = defaultCountry?.toString().trim() ?? '';
+    if (val3.isNotEmpty) return val3;
+    final val4 = nationality?.toString().trim() ?? '';
+    if (val4.isNotEmpty) return val4;
+    final val5 = countryName?.toString().trim() ?? '';
+    return val5.isEmpty ? null : val5;
   }
 
   factory EmergencyAssessmentModel.fromJson(
@@ -96,7 +102,13 @@ class EmergencyAssessmentModel {
       userId: json['userId'] as String?,
       patientName: json['patientName'] as String?,
       providerId: json['providerId'] as String?,
-      countryValue: _countryValue(json['countryValue'], json['country']),
+      countryValue: _countryValue(
+        json['countryValue'],
+        json['country'],
+        json['defaultCountry'],
+        json['nationality'],
+        json['countryName'],
+      ),
       status: json['status'] as String?,
       isEmergency: json['isEmergency'] as bool?,
       timestamp: parseDate(json['timestamp'] ?? json['createdAt']),

@@ -30,6 +30,8 @@ class AdminAddHospitalLogic extends GetxController {
   bool isApproved = false;
   bool hasEmergencyCare = false;
   bool hasMaternityServices = true;
+  bool hasMaternalAndNewbornMonitoring = true;
+  bool hasVaccinationServices = true;
   bool isSubmitting = false;
 
   // CSV Batch Upload variables
@@ -77,6 +79,16 @@ class AdminAddHospitalLogic extends GetxController {
     update();
   }
 
+  void setHasMaternalAndNewbornMonitoring(bool value) {
+    hasMaternalAndNewbornMonitoring = value;
+    update();
+  }
+
+  void setHasVaccinationServices(bool value) {
+    hasVaccinationServices = value;
+    update();
+  }
+
   void autoFillCoordinates() {
     latitudeController.text = "11.0663";
     longitudeController.text = "7.6996";
@@ -92,10 +104,10 @@ class AdminAddHospitalLogic extends GetxController {
   Future<void> downloadSampleCsv(BuildContext context) async {
     try {
       const sampleContent =
-          "name,type,phoneNumber,email,address,district,stateValue,countryValue,latitude,longitude,status,hasEmergencyCare,hasMaternityServices\n"
-          "Gambo Sawaba General Hospital,Hospitals,+2348031234567,info@gambosawaba.org,Musa Yar Adua Street,Koforidua,Kaduna State,🇳🇬 Nigeria,11.0663,7.6996,true,true,true\n"
-          "Zaria Maternity Clinic,Primary Health Centers,+2348098765432,contact@zariamaternity.org,Tudun Wada,Zaria,Kaduna State,🇳🇬 Nigeria,11.0821,7.7214,true,true,true\n"
-          "Anchau Primary Health Center,Dispensary,+2348021112233,,Market Road,Anchau,Kaduna State,🇳🇬 Nigeria,10.9500,7.8500,true,false,true\n";
+          "name,type,phoneNumber,email,address,district,stateValue,countryValue,latitude,longitude,status,hasEmergencyCare,hasMaternityServices,hasMaternalAndNewbornMonitoring,hasVaccinationServices\n"
+          "Gambo Sawaba General Hospital,Hospitals,+2348031234567,info@gambosawaba.org,Musa Yar Adua Street,Koforidua,Kaduna State,🇳🇬 Nigeria,11.0663,7.6996,true,true,true,true,true\n"
+          "Zaria Maternity Clinic,Primary Health Centers,+2348098765432,contact@zariamaternity.org,Tudun Wada,Zaria,Kaduna State,🇳🇬 Nigeria,11.0821,7.7214,true,true,true,true,true\n"
+          "Anchau Primary Health Center,Dispensary,+2348021112233,,Market Road,Anchau,Kaduna State,🇳🇬 Nigeria,10.9500,7.8500,true,false,true,true,true\n";
 
       final bytes = Uint8List.fromList(utf8.encode(sampleContent));
 
@@ -223,6 +235,12 @@ class AdminAddHospitalLogic extends GetxController {
             headerMap['hasEmergencyCare'] = i;
           } else if (col.contains('maternity')) {
             headerMap['hasMaternityServices'] = i;
+          } else if (col.contains('maternal') ||
+              col.contains('newborn') ||
+              col.contains('monitoring')) {
+            headerMap['hasMaternalAndNewbornMonitoring'] = i;
+          } else if (col.contains('vaccin') || col.contains('immun')) {
+            headerMap['hasVaccinationServices'] = i;
           }
         }
       }
@@ -364,6 +382,20 @@ class AdminAddHospitalLogic extends GetxController {
         maternityVal == "yes" ||
         maternityVal == "1";
 
+    final monitoringVal =
+        getValue("hasMaternalAndNewbornMonitoring", 13).toLowerCase();
+    final bool hasMaternalAndNewbornMonitoring = monitoringVal.isEmpty ||
+        monitoringVal == "true" ||
+        monitoringVal == "yes" ||
+        monitoringVal == "1";
+
+    final vaccinationVal =
+        getValue("hasVaccinationServices", 14).toLowerCase();
+    final bool hasVaccinationServices = vaccinationVal.isEmpty ||
+        vaccinationVal == "true" ||
+        vaccinationVal == "yes" ||
+        vaccinationVal == "1";
+
     final currentUid =
         FirebaseReference.firebaseAuth.currentUser?.uid ?? "ADMIN-PORTAL";
 
@@ -382,6 +414,8 @@ class AdminAddHospitalLogic extends GetxController {
       "status": status,
       "hasEmergencyCare": hasEmergencyCare,
       "hasMaternityServices": hasMaternityServices,
+      "hasMaternalAndNewbornMonitoring": hasMaternalAndNewbornMonitoring,
+      "hasVaccinationServices": hasVaccinationServices,
       "submittedBy": currentUid,
       "createdAt": FieldValue.serverTimestamp(),
       "submittedAt": FieldValue.serverTimestamp(),
@@ -465,6 +499,8 @@ class AdminAddHospitalLogic extends GetxController {
         "status": isApproved,
         "hasEmergencyCare": hasEmergencyCare,
         "hasMaternityServices": hasMaternityServices,
+        "hasMaternalAndNewbornMonitoring": hasMaternalAndNewbornMonitoring,
+        "hasVaccinationServices": hasVaccinationServices,
         "submittedBy":
             FirebaseReference.firebaseAuth.currentUser?.uid ?? "ADMIN-PORTAL",
         "createdAt": FieldValue.serverTimestamp(),

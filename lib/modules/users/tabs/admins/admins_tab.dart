@@ -473,11 +473,17 @@ class _AdminAccessDialog extends StatelessWidget {
                                   AppColors.primary.withValues(alpha: 0.1),
                               child: AppText(
                                 text: (admin.username.isEmpty
-                                        ? admin.email
-                                        : admin.username)
-                                    .characters
-                                    .first
-                                    .toUpperCase(),
+                                            ? admin.email
+                                            : admin.username)
+                                        .trim()
+                                        .isEmpty
+                                    ? 'A'
+                                    : (admin.username.isEmpty
+                                            ? admin.email
+                                            : admin.username)
+                                        .trim()
+                                        .substring(0, 1)
+                                        .toUpperCase(),
                                 color: AppColors.primary,
                                 fontWeight: FontWeight.w700,
                                 size: 14,

@@ -33,10 +33,16 @@ class MothersModel {
     required this.villageTown,
   });
 
-  static String _countryValue(dynamic countryValue, dynamic country) {
-    final primary = countryValue?.toString().trim() ?? '';
-    if (primary.isNotEmpty) return primary;
-    return country?.toString().trim() ?? '';
+  static String _countryValue(dynamic countryValue, dynamic country, [dynamic defaultCountry, dynamic nationality, dynamic countryName]) {
+    final val1 = countryValue?.toString().trim() ?? '';
+    if (val1.isNotEmpty) return val1;
+    final val2 = country?.toString().trim() ?? '';
+    if (val2.isNotEmpty) return val2;
+    final val3 = defaultCountry?.toString().trim() ?? '';
+    if (val3.isNotEmpty) return val3;
+    final val4 = nationality?.toString().trim() ?? '';
+    if (val4.isNotEmpty) return val4;
+    return countryName?.toString().trim() ?? '';
   }
 
   // Convert Firestore document to Model
@@ -48,7 +54,13 @@ class MothersModel {
     return MothersModel(
       address: data['address'] ?? '',
       cityValue: data['cityValue'] ?? '',
-      countryValue: _countryValue(data['countryValue'], data['country']),
+      countryValue: _countryValue(
+        data['countryValue'],
+        data['country'],
+        data['defaultCountry'],
+        data['nationality'],
+        data['countryName'],
+      ),
       createdAt: data['createdAt'] is Timestamp
           ? (data['createdAt'] as Timestamp).toDate()
           : data['createdAt'] is DateTime
@@ -101,7 +113,13 @@ class MothersModel {
     return MothersModel(
       address: json['address'] ?? '',
       cityValue: json['cityValue'] ?? '',
-      countryValue: _countryValue(json['countryValue'], json['country']),
+      countryValue: _countryValue(
+        json['countryValue'],
+        json['country'],
+        json['defaultCountry'],
+        json['nationality'],
+        json['countryName'],
+      ),
       createdAt: json['createdAt'] is Timestamp
           ? (json['createdAt'] as Timestamp).toDate()
           : json['createdAt'] is DateTime

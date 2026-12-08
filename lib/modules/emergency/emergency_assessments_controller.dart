@@ -7,6 +7,7 @@ import 'package:jambomama_nigeria_admin_portal/modules/profile/access/admin_acce
 import 'package:jambomama_nigeria_admin_portal/shared/model/admin_model.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/model/emergency_assessment_model.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/model/mothers_model.dart';
+import 'package:jambomama_nigeria_admin_portal/modules/users/tabs/mothers/mothers_controller.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/utils/firebase_error.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/utils/toast.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/utils/country_access_query.dart';
@@ -178,111 +179,87 @@ class EmergencyAssessmentsController extends GetxController {
       return;
     }
 
-    if (_currentAdmin!.isSuperAdmin) {
-      _subscription = FirebaseReference.emergencyAssessments.snapshots().listen(
-        (snapshot) {
-          if (generation != _scopeGeneration || isClosed) return;
-          final items =
-              snapshot.docs.map(EmergencyAssessmentModel.fromFirestore).toList()
-                ..sort((a, b) {
-                  final aTime = a.timestamp;
-                  final bTime = b.timestamp;
-                  if (aTime == null) return bTime == null ? 0 : 1;
-                  if (bTime == null) return -1;
-                  return bTime.compareTo(aTime);
-                });
-
-          assessments.assignAll(items);
-          isLoading.value = false;
-          _loadMissingUsers(items);
-        },
-        onError: (Object error) {
-          if (generation != _scopeGeneration || isClosed) return;
-          isLoading.value = false;
-          loadError.value = FirebaseError.handle(error);
-        },
-      );
-      return;
-    }
-
-    final snapshots =
-        <Map<String, QueryDocumentSnapshot<Map<String, dynamic>>>>[];
-    for (final query in CountryAccessQuery.buildCountryQueries(
-      collection: FirebaseReference.emergencyAssessments,
-      countries: _currentAdmin!.accessibleCountries,
-    )) {
-      final chunk = <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
-      snapshots.add(chunk);
-      final subscription = query.snapshots().listen((snapshot) {
-        if (generation != _scopeGeneration || isClosed) return;
-        chunk
-          ..clear()
-          ..addEntries(snapshot.docs.map((doc) => MapEntry(doc.id, doc)));
-        final merged = <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
-        for (final map in snapshots) {
-          merged.addAll(map);
-        }
-        final items = merged.values
-            .map(EmergencyAssessmentModel.fromFirestore)
-            .where((assessment) => CountryAccessQuery.documentMatchesAccess(
-                  admin: _currentAdmin,
-                  country: assessment.countryValue,
-                ))
-            .toList()
-          ..sort((a, b) {
-            final aTime = a.timestamp;
-            final bTime = b.timestamp;
-            if (aTime == null) return bTime == null ? 0 : 1;
-            if (bTime == null) return -1;
-            return bTime.compareTo(aTime);
-          });
-        assessments.assignAll(items);
-        isLoading.value = false;
-        _loadMissingUsers(items);
-      }, onError: (Object error) {
+    _subscription = FirebaseReference.emergencyAssessments.snapshots().listen(
+      (snapshot) {
+        unawaited(_processAssessmentSnapshot(snapshot, generation));
+      },
+      onError: (Object error) {
         if (generation != _scopeGeneration || isClosed) return;
         isLoading.value = false;
         loadError.value = FirebaseError.handle(error);
-      });
-      _countrySubscriptions.add(subscription);
-    }
+      },
+    );
   }
 
-  void _loadMissingUsers(List<EmergencyAssessmentModel> items) {
-    final userIds = items
-        .map((assessment) => assessment.userId)
-        .whereType<String>()
-        .where((id) =>
-            id.isNotEmpty &&
-            !_loadedUserIds.contains(id) &&
-            !_fetchingUserIds.contains(id))
-        .toSet()
-        .toList(growable: false);
+  Future<void> _processAssessmentSnapshot(
+    QuerySnapshot<Map<String, dynamic>> snapshot,
+    int generation,
+  ) async {
+    if (generation != _scopeGeneration || isClosed) return;
 
+    if (Get.isRegistered<MothersController>()) {
+      final mothersCtrl = Get.find<MothersController>();
+      for (final mother in mothersCtrl.allMothers) {
+        userProfiles[mother.motherId] = mother;
+      }
+    }
+
+    final rawItems =
+        snapshot.docs.map(EmergencyAssessmentModel.fromFirestore).toList();
+
+    final missingUserIds = rawItems
+        .map((a) => a.userId)
+        .whereType<String>()
+        .where((id) => id.trim().isNotEmpty && !userProfiles.containsKey(id))
+        .toSet()
+        .toList();
+
+    if (missingUserIds.isNotEmpty) {
+      await _fetchUserProfilesBatch(missingUserIds);
+    }
+
+    if (generation != _scopeGeneration || isClosed) return;
+
+    final items = rawItems.where((assessment) {
+      final mother = assessment.userId == null
+          ? null
+          : userProfiles[assessment.userId];
+      final country = (assessment.countryValue != null &&
+              assessment.countryValue!.trim().isNotEmpty)
+          ? assessment.countryValue
+          : mother?.countryValue;
+      return CountryAccessQuery.documentMatchesAccess(
+        admin: _currentAdmin,
+        country: country,
+      );
+    }).toList()
+      ..sort((a, b) {
+        final aTime = a.timestamp;
+        final bTime = b.timestamp;
+        if (aTime == null) return bTime == null ? 0 : 1;
+        if (bTime == null) return -1;
+        return bTime.compareTo(aTime);
+      });
+
+    assessments.assignAll(items);
+    isLoading.value = false;
+  }
+
+  Future<void> _fetchUserProfilesBatch(List<String> userIds) async {
     for (var start = 0; start < userIds.length; start += 30) {
       final end = start + 30 < userIds.length ? start + 30 : userIds.length;
       final batch = userIds.sublist(start, end);
-      _fetchingUserIds.addAll(batch);
-      _loadUserBatch(batch);
-    }
-  }
-
-  Future<void> _loadUserBatch(List<String> userIds) async {
-    try {
-      final snapshot = await FirebaseReference.mothers
-          .where(FieldPath.documentId, whereIn: userIds)
-          .get();
-      final profiles = <String, MothersModel>{};
-      for (final document in snapshot.docs) {
-        profiles[document.id] = MothersModel.fromFirestore(document);
+      try {
+        final snapshot = await FirebaseReference.mothers
+            .where(FieldPath.documentId, whereIn: batch)
+            .get();
+        for (final doc in snapshot.docs) {
+          userProfiles[doc.id] = MothersModel.fromFirestore(doc);
+          _loadedUserIds.add(doc.id);
+        }
+      } catch (error) {
+        FirebaseError.handle(error);
       }
-
-      userProfiles.addAll(profiles);
-      _loadedUserIds.addAll(userIds);
-    } catch (error) {
-      FirebaseError.handle(error);
-    } finally {
-      _fetchingUserIds.removeAll(userIds);
     }
   }
 

@@ -199,59 +199,21 @@ class AdminAnalyticsController extends GetxController {
       return;
     }
 
-    if (_currentAdmin!.isSuperAdmin) {
-      _mothersSubscription =
-          FirebaseReference.mothers.snapshots().listen((snapshot) {
-        if (_isClosed || generation != _mothersListenerGeneration) return;
-        mothers.value = snapshot.docs
-            .map((doc) => MothersModel.fromJson(doc.data(), id: doc.id))
-            .toList();
-        unawaited(listenToEmergencyAssessments(force: false));
-      }, onError: (error) {
-        if (_isClosed || generation != _mothersListenerGeneration) return;
-        FirebaseError.handle(error);
-      });
-      return;
-    }
-
-    final queries = CountryAccessQuery.buildCountryQueries(
-      collection: FirebaseReference.mothers,
-      countries: _currentAdmin!.accessibleCountries,
-    );
-    if (queries.isEmpty) {
-      mothers.clear();
-      return;
-    }
-
-    final snapshots =
-        <Map<String, QueryDocumentSnapshot<Map<String, dynamic>>>>[];
-    for (final query in queries) {
-      final chunkSnapshot =
-          <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
-      snapshots.add(chunkSnapshot);
-      final subscription = query.snapshots().listen((snapshot) {
-        if (_isClosed || generation != _mothersListenerGeneration) return;
-        chunkSnapshot
-          ..clear()
-          ..addEntries(snapshot.docs.map((doc) => MapEntry(doc.id, doc)));
-        final merged = <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
-        for (final map in snapshots) {
-          merged.addAll(map);
-        }
-        mothers.value = merged.values
-            .map((doc) => MothersModel.fromJson(doc.data(), id: doc.id))
-            .where((mother) => CountryAccessQuery.documentMatchesAccess(
-                  admin: _currentAdmin,
-                  country: mother.countryValue,
-                ))
-            .toList();
-        unawaited(listenToEmergencyAssessments(force: false));
-      }, onError: (error) {
-        if (_isClosed || generation != _mothersListenerGeneration) return;
-        FirebaseError.handle(error);
-      });
-      _mothersCountrySubscriptions.add(subscription);
-    }
+    _mothersSubscription =
+        FirebaseReference.mothers.snapshots().listen((snapshot) {
+      if (_isClosed || generation != _mothersListenerGeneration) return;
+      mothers.value = snapshot.docs
+          .map((doc) => MothersModel.fromJson(doc.data(), id: doc.id))
+          .where((mother) => CountryAccessQuery.documentMatchesAccess(
+                admin: _currentAdmin,
+                country: mother.countryValue,
+              ))
+          .toList();
+      unawaited(listenToEmergencyAssessments(force: false));
+    }, onError: (error) {
+      if (_isClosed || generation != _mothersListenerGeneration) return;
+      FirebaseError.handle(error);
+    });
   }
 
   Future<void> listenToAdmins() async {
@@ -264,59 +226,23 @@ class AdminAnalyticsController extends GetxController {
       return;
     }
 
-    if (_currentAdmin!.isSuperAdmin) {
-      _adminsSubscription =
-          FirebaseReference.admins.snapshots().listen((snapshot) {
-        if (_isClosed || generation != _adminsListenerGeneration) return;
-        admins.value = snapshot.docs
-            .map((doc) => AdminModel.fromMap(doc.data(), id: doc.id))
-            .toList();
-      }, onError: (error) {
-        if (_isClosed || generation != _adminsListenerGeneration) return;
-        FirebaseError.handle(error);
-      });
-      return;
-    }
-
-    final queries = CountryAccessQuery.buildCountryQueries(
-      collection: FirebaseReference.admins,
-      countries: _currentAdmin!.accessibleCountries,
-    );
-    if (queries.isEmpty) {
-      admins.clear();
-      return;
-    }
-
-    final snapshots =
-        <Map<String, QueryDocumentSnapshot<Map<String, dynamic>>>>[];
-    for (final query in queries) {
-      final chunkSnapshot =
-          <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
-      snapshots.add(chunkSnapshot);
-      final subscription = query.snapshots().listen((snapshot) {
-        if (_isClosed || generation != _adminsListenerGeneration) return;
-        chunkSnapshot
-          ..clear()
-          ..addEntries(snapshot.docs.map((doc) => MapEntry(doc.id, doc)));
-        final merged = <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
-        for (final map in snapshots) {
-          merged.addAll(map);
-        }
-        admins.value = merged.values
-            .map((doc) => AdminModel.fromMap(doc.data(), id: doc.id))
-            .where((admin) =>
-                !admin.isSuperAdmin &&
-                CountryAccessQuery.documentMatchesAccess(
-                  admin: _currentAdmin,
-                  country: admin.country,
-                ))
-            .toList();
-      }, onError: (error) {
-        if (_isClosed || generation != _adminsListenerGeneration) return;
-        FirebaseError.handle(error);
-      });
-      _adminsCountrySubscriptions.add(subscription);
-    }
+    _adminsSubscription =
+        FirebaseReference.admins.snapshots().listen((snapshot) {
+      if (_isClosed || generation != _adminsListenerGeneration) return;
+      admins.value = snapshot.docs
+          .map((doc) => AdminModel.fromMap(doc.data(), id: doc.id))
+          .where((admin) =>
+              admin.id == _currentAdmin!.id ||
+              (!admin.isSuperAdmin &&
+                  CountryAccessQuery.documentMatchesAccess(
+                    admin: _currentAdmin,
+                    country: admin.country,
+                  )))
+          .toList();
+    }, onError: (error) {
+      if (_isClosed || generation != _adminsListenerGeneration) return;
+      FirebaseError.handle(error);
+    });
   }
 
   Future<void> listenToHealthProfessionals() async {
@@ -331,67 +257,25 @@ class AdminAnalyticsController extends GetxController {
       return;
     }
 
-    if (_currentAdmin!.isSuperAdmin) {
-      _healthProfessionalsSubscription =
-          FirebaseReference.healthProfessionals.snapshots().listen((snapshot) {
-        if (_isClosed || generation != _healthProfessionalsListenerGeneration) {
-          return;
-        }
-        healthProfessionals.value = snapshot.docs
-            .map((doc) =>
-                HealthProfessionalsModel.fromJson(doc.data(), id: doc.id))
-            .toList();
-      }, onError: (error) {
-        if (_isClosed || generation != _healthProfessionalsListenerGeneration) {
-          return;
-        }
-        FirebaseError.handle(error);
-      });
-      return;
-    }
-
-    final queries = CountryAccessQuery.buildCountryQueries(
-      collection: FirebaseReference.healthProfessionals,
-      countries: _currentAdmin!.accessibleCountries,
-    );
-    if (queries.isEmpty) {
-      healthProfessionals.clear();
-      return;
-    }
-
-    final snapshots =
-        <Map<String, QueryDocumentSnapshot<Map<String, dynamic>>>>[];
-    for (final query in queries) {
-      final chunkSnapshot =
-          <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
-      snapshots.add(chunkSnapshot);
-      final subscription = query.snapshots().listen((snapshot) {
-        if (_isClosed || generation != _healthProfessionalsListenerGeneration) {
-          return;
-        }
-        chunkSnapshot
-          ..clear()
-          ..addEntries(snapshot.docs.map((doc) => MapEntry(doc.id, doc)));
-        final merged = <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
-        for (final map in snapshots) {
-          merged.addAll(map);
-        }
-        healthProfessionals.value = merged.values
-            .map((doc) =>
-                HealthProfessionalsModel.fromJson(doc.data(), id: doc.id))
-            .where((professional) => CountryAccessQuery.documentMatchesAccess(
-                  admin: _currentAdmin,
-                  country: professional.countryValue,
-                ))
-            .toList();
-      }, onError: (error) {
-        if (_isClosed || generation != _healthProfessionalsListenerGeneration) {
-          return;
-        }
-        FirebaseError.handle(error);
-      });
-      _healthProfessionalsCountrySubscriptions.add(subscription);
-    }
+    _healthProfessionalsSubscription =
+        FirebaseReference.healthProfessionals.snapshots().listen((snapshot) {
+      if (_isClosed || generation != _healthProfessionalsListenerGeneration) {
+        return;
+      }
+      healthProfessionals.value = snapshot.docs
+          .map((doc) =>
+              HealthProfessionalsModel.fromJson(doc.data(), id: doc.id))
+          .where((professional) => CountryAccessQuery.documentMatchesAccess(
+                admin: _currentAdmin,
+                country: professional.countryValue,
+              ))
+          .toList();
+    }, onError: (error) {
+      if (_isClosed || generation != _healthProfessionalsListenerGeneration) {
+        return;
+      }
+      FirebaseError.handle(error);
+    });
   }
 
   List<NewUserDataPoint> get monthlyChartData {
@@ -599,78 +483,29 @@ class AdminAnalyticsController extends GetxController {
       hospitals.clear();
       return;
     }
-    if (_currentAdmin!.isSuperAdmin) {
-      _hospitalsSubscription =
-          FirebaseReference.hospitals.snapshots().listen((snapshot) {
-        if (_isClosed || generation != _hospitalsListenerGeneration) return;
-        hospitals.value = snapshot.docs
-            .map((doc) => HospitalModel.fromJson(doc.data(), doc.id))
-            .toList();
-      }, onError: (error) {
-        if (_isClosed || generation != _hospitalsListenerGeneration) return;
-        FirebaseError.handle(error);
-      });
-      return;
-    }
 
-    final queries = CountryAccessQuery.buildCountryQueries(
-      collection: FirebaseReference.hospitals,
-      countries: _currentAdmin!.accessibleCountries,
-    );
-    if (queries.isEmpty) {
-      hospitals.clear();
-      return;
-    }
-    final snapshots =
-        <Map<String, QueryDocumentSnapshot<Map<String, dynamic>>>>[];
-    for (final query in queries) {
-      final querySnapshot =
-          <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
-      snapshots.add(querySnapshot);
-      _hospitalsCountrySubscriptions.add(query.snapshots().listen((snapshot) {
-        if (_isClosed || generation != _hospitalsListenerGeneration) return;
-        querySnapshot
-          ..clear()
-          ..addEntries(snapshot.docs.map((doc) => MapEntry(doc.id, doc)));
-        final merged = <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
-        for (final current in snapshots) {
-          merged.addAll(current);
-        }
-        hospitals.value = merged.values
-            .map((doc) => HospitalModel.fromJson(doc.data(), doc.id))
-            .where((hospital) => CountryAccessQuery.documentMatchesAccess(
-                  admin: _currentAdmin,
-                  country: hospital.countryValue,
-                ))
-            .toList();
-      }, onError: (error) {
-        if (_isClosed || generation != _hospitalsListenerGeneration) return;
-        FirebaseError.handle(error);
-      }));
-    }
+    _hospitalsSubscription =
+        FirebaseReference.hospitals.snapshots().listen((snapshot) {
+      if (_isClosed || generation != _hospitalsListenerGeneration) return;
+      hospitals.value = snapshot.docs
+          .map((doc) => HospitalModel.fromJson(doc.data(), doc.id))
+          .where((hospital) => CountryAccessQuery.documentMatchesAccess(
+                admin: _currentAdmin,
+                country: hospital.countryValue,
+              ))
+          .toList();
+    }, onError: (error) {
+      if (_isClosed || generation != _hospitalsListenerGeneration) return;
+      FirebaseError.handle(error);
+    });
   }
 
   Future<void> listenToEmergencyAssessments({bool force = true}) async {
     final admin = _currentAdmin;
     if (admin == null || !admin.isApproved) {
       _emergencySubscriptionScopeKey = '';
-    } else {
-      final userIds = admin.isSuperAdmin
-          ? <String>[]
-          : mothers
-              .map((mother) => mother.motherId.trim())
-              .where((id) => id.isNotEmpty)
-              .toSet()
-              .toList()
-        ..sort();
-      final scopeKey = [
-        admin.id,
-        admin.accessibleCountries.map(AdminModel.normalizeCountryName).toList()
-          ..sort(),
-        userIds,
-      ].join('|');
-      if (!force && scopeKey == _emergencySubscriptionScopeKey) return;
-      _emergencySubscriptionScopeKey = scopeKey;
+      emergencyAssessments.clear();
+      return;
     }
 
     final generation = ++_emergencyAssessmentsListenerGeneration;
@@ -683,87 +518,33 @@ class AdminAnalyticsController extends GetxController {
       return;
     }
 
-    if (admin == null || !admin.isApproved) {
-      emergencyAssessments.clear();
-      return;
-    }
-    if (admin.isSuperAdmin) {
-      _emergencyAssessmentsSubscription =
-          FirebaseReference.emergencyAssessments.snapshots().listen((snapshot) {
-        if (_isClosed ||
-            generation != _emergencyAssessmentsListenerGeneration) {
-          return;
-        }
-        emergencyAssessments.value = snapshot.docs
-            .map((doc) => EmergencyAssessmentModel.fromJson(doc.data(), doc.id))
-            .toList();
-      }, onError: (error) {
-        if (_isClosed ||
-            generation != _emergencyAssessmentsListenerGeneration) {
-          return;
-        }
-        FirebaseError.handle(error);
-      });
-      return;
-    }
-
-    final queries = CountryAccessQuery.buildCountryQueries(
-      collection: FirebaseReference.emergencyAssessments,
-      countries: admin.accessibleCountries,
-    );
     final userIds = mothers
         .map((mother) => mother.motherId.trim())
         .where((id) => id.isNotEmpty)
-        .toSet()
-        .toList();
-    for (var start = 0; start < userIds.length; start += 30) {
-      final end = start + 30 < userIds.length ? start + 30 : userIds.length;
-      queries.add(
-        FirebaseReference.emergencyAssessments.where(
-          'userId',
-          whereIn: userIds.sublist(start, end),
-        ),
-      );
-    }
-    if (queries.isEmpty) {
-      emergencyAssessments.clear();
-      return;
-    }
-    final snapshots =
-        <Map<String, QueryDocumentSnapshot<Map<String, dynamic>>>>[];
-    for (final query in queries) {
-      final querySnapshot =
-          <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
-      snapshots.add(querySnapshot);
-      _emergencyCountrySubscriptions.add(query.snapshots().listen((snapshot) {
-        if (_isClosed ||
-            generation != _emergencyAssessmentsListenerGeneration) {
-          return;
-        }
-        querySnapshot
-          ..clear()
-          ..addEntries(snapshot.docs.map((doc) => MapEntry(doc.id, doc)));
-        final merged = <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
-        for (final current in snapshots) {
-          merged.addAll(current);
-        }
-        emergencyAssessments.value = merged.values
-            .map((doc) => EmergencyAssessmentModel.fromJson(doc.data(), doc.id))
-            .where((assessment) =>
-                userIds.contains(assessment.userId) ||
-                CountryAccessQuery.documentMatchesAccess(
-                  admin: admin,
-                  country: assessment.countryValue,
-                ))
-            .toList();
-      }, onError: (error) {
-        if (_isClosed ||
-            generation != _emergencyAssessmentsListenerGeneration) {
-          return;
-        }
-        FirebaseError.handle(error);
-      }));
-    }
+        .toSet();
+
+    _emergencyAssessmentsSubscription =
+        FirebaseReference.emergencyAssessments.snapshots().listen((snapshot) {
+      if (_isClosed ||
+          generation != _emergencyAssessmentsListenerGeneration) {
+        return;
+      }
+      emergencyAssessments.value = snapshot.docs
+          .map((doc) => EmergencyAssessmentModel.fromJson(doc.data(), doc.id))
+          .where((assessment) =>
+              userIds.contains(assessment.userId) ||
+              CountryAccessQuery.documentMatchesAccess(
+                admin: admin,
+                country: assessment.countryValue,
+              ))
+          .toList();
+    }, onError: (error) {
+      if (_isClosed ||
+          generation != _emergencyAssessmentsListenerGeneration) {
+        return;
+      }
+      FirebaseError.handle(error);
+    });
   }
 
   @override

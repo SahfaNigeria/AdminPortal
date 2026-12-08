@@ -108,19 +108,10 @@ class MothersController extends GetxController {
       return;
     }
 
-    final chunkSnapshots =
-        <Map<String, QueryDocumentSnapshot<Map<String, dynamic>>>>[];
-    final superAdminSnapshots =
-        <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
-
-    void publish() {
-      final mergedSnapshots =
-          <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
-      mergedSnapshots.addAll(superAdminSnapshots);
-      for (final chunk in chunkSnapshots) {
-        mergedSnapshots.addAll(chunk);
-      }
-      final items = mergedSnapshots.values
+    _mothersSubscription =
+        FirebaseReference.mothers.snapshots().listen((snapshot) {
+      if (generation != _scopeGeneration || isClosed) return;
+      final items = snapshot.docs
           .map((doc) => MothersModel.fromFirestore(doc))
           .where((mother) => CountryAccessQuery.documentMatchesAccess(
                 admin: _currentAdmin,
@@ -131,48 +122,11 @@ class MothersController extends GetxController {
       _updateCountryCounts(items.map((mother) => mother.countryValue));
       isLoadingStats.value = false;
       if (isSearchActive.value) filterMothers();
-    }
-
-    if (_isSuperAdmin) {
-      _mothersSubscription =
-          FirebaseReference.mothers.snapshots().listen((snapshot) {
-        if (generation != _scopeGeneration || isClosed) return;
-        superAdminSnapshots
-          ..clear()
-          ..addEntries(snapshot.docs.map((doc) => MapEntry(doc.id, doc)));
-        publish();
-      }, onError: (error) {
-        if (generation != _scopeGeneration || isClosed) return;
-        isLoadingStats.value = false;
-        FirebaseError.handle(error);
-      });
-      return;
-    }
-
-    final queries = CountryAccessQuery.buildCountryQueries(
-      collection: FirebaseReference.mothers,
-      countries: _currentAdmin!.accessibleCountries,
-    );
-    for (final query in queries) {
-      final chunkSnapshot =
-          <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
-      chunkSnapshots.add(chunkSnapshot);
-      final subscription = query.snapshots().listen(
-        (snapshot) {
-          if (generation != _scopeGeneration || isClosed) return;
-          chunkSnapshot
-            ..clear()
-            ..addEntries(snapshot.docs.map((doc) => MapEntry(doc.id, doc)));
-          publish();
-        },
-        onError: (error) {
-          if (generation != _scopeGeneration || isClosed) return;
-          isLoadingStats.value = false;
-          FirebaseError.handle(error);
-        },
-      );
-      _mothersSubscriptions.add(subscription);
-    }
+    }, onError: (error) {
+      if (generation != _scopeGeneration || isClosed) return;
+      isLoadingStats.value = false;
+      FirebaseError.handle(error);
+    });
   }
 
   void _updateCountryCounts(Iterable<String> countries) {

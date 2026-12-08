@@ -1,3 +1,5 @@
+import 'package:country_picker/country_picker.dart';
+
 enum AccountType {
   superAdmin,
   admin;
@@ -150,7 +152,7 @@ class AdminModel {
   }
 
   /// Normalizes country names for comparisons and deduplicates names that differ
-  /// only by casing or by an embedded flag emoji.
+  /// only by casing or by an embedded flag emoji, code vs name.
   static String normalizeCountryName(String? value) {
     final cleaned = _cleanCountryName(value);
     if (cleaned.isEmpty) return '';
@@ -168,7 +170,41 @@ class AdminModel {
       withoutFlag.writeCharCode(codeUnits[index]);
     }
 
-    return withoutFlag.toString().trim().toLowerCase();
+    final plain = withoutFlag.toString().trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (plain.isEmpty) return '';
+
+    final countryInfo = CountryService().findByName(plain) ??
+        CountryService().findByCode(plain);
+    if (countryInfo != null) {
+      return countryInfo.name.trim().toLowerCase();
+    }
+
+    final lower = plain.toLowerCase();
+    const manualMap = <String, String>{
+      'ng': 'nigeria',
+      'gh': 'ghana',
+      'ke': 'kenya',
+      'ug': 'uganda',
+      'za': 'south africa',
+      'us': 'united states',
+      'usa': 'united states',
+      'gb': 'united kingdom',
+      'uk': 'united kingdom',
+      'ca': 'canada',
+      'cm': 'cameroon',
+      'ne': 'niger',
+      'bj': 'benin',
+      'tg': 'togo',
+      'sn': 'senegal',
+      'rw': 'rwanda',
+      'tz': 'tanzania',
+      'et': 'ethiopia',
+    };
+    if (manualMap.containsKey(lower)) {
+      return manualMap[lower]!;
+    }
+
+    return lower;
   }
 
   static bool countryMatches(String? first, String? second) {

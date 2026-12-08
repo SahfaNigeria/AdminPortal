@@ -34,6 +34,8 @@ class CountryAccessQuery {
           .replaceAll(RegExp(r'\s+'), ' ');
 
       final countryNames = <String>{};
+      final flags = <String>{};
+
       if (withoutFlag.isNotEmpty) {
         countryNames
           ..add(withoutFlag)
@@ -41,14 +43,28 @@ class CountryAccessQuery {
           ..add(withoutFlag.toUpperCase())
           ..add(_titleCase(withoutFlag));
       }
-      final countryInfo = CountryService().findByName(withoutFlag);
-      final flags = <String>{};
+
       final storedFlag = RegExp(r'[\u{1F1E6}-\u{1F1FF}]{2}', unicode: true)
           .firstMatch(trimmed)
           ?.group(0);
       if (storedFlag != null) flags.add(storedFlag);
+
+      final countryInfo = CountryService().findByName(withoutFlag) ??
+          CountryService().findByCode(withoutFlag);
+
       if (countryInfo != null) {
-        final flag = _countryFlag(countryInfo.countryCode);
+        final code = countryInfo.countryCode;
+        final name = countryInfo.name;
+        countryNames
+          ..add(name)
+          ..add(name.toLowerCase())
+          ..add(name.toUpperCase())
+          ..add(_titleCase(name))
+          ..add(code)
+          ..add(code.toLowerCase())
+          ..add(code.toUpperCase());
+
+        final flag = _countryFlag(code);
         if (flag.isNotEmpty) flags.add(flag);
       }
 

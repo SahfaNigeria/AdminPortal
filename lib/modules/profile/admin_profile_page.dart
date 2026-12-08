@@ -55,8 +55,9 @@ class AdminProfilePage extends GetView<AdminProfileController> {
                     : accountEmail.isNotEmpty
                         ? accountEmail
                         : 'Admin';
-            final avatarInitial =
-                String.fromCharCode(accountName.runes.first).toUpperCase();
+            final avatarInitial = accountName.trim().isEmpty
+                ? 'A'
+                : accountName.trim().substring(0, 1).toUpperCase();
 
             return SingleChildScrollView(
               padding: const EdgeInsets.all(24),
