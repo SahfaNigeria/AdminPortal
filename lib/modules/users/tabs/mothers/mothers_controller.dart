@@ -16,6 +16,7 @@ class MothersController extends GetxController {
   final isLoadingStats = false.obs;
   final sendingPasswordResetIds = <String>{}.obs;
   final selectedCountry = RxnString();
+  final countryCounts = <String, int>{}.obs;
   final selectedHospitalFilter = 'All'.obs; // 'All', 'Assigned', 'Unassigned'
 
   late TextEditingController searchController;
@@ -56,6 +57,7 @@ class MothersController extends GetxController {
             .map((doc) => MothersModel.fromFirestore(doc))
             .toList();
         allMothers.assignAll(items);
+        _updateCountryCounts(items.map((mother) => mother.countryValue));
         isLoadingStats.value = false;
 
         if (isSearchActive.value) {
@@ -66,6 +68,29 @@ class MothersController extends GetxController {
         isLoadingStats.value = false;
         FirebaseError.handle(error);
       },
+    );
+  }
+
+  void _updateCountryCounts(Iterable<String> countries) {
+    final countryNames = <String, String>{};
+    final counts = <String, int>{};
+    for (final value in countries) {
+      final country = value.trim();
+      if (country.isEmpty) continue;
+
+      final key = country.toLowerCase();
+      countryNames.putIfAbsent(key, () => country);
+      counts[key] = (counts[key] ?? 0) + 1;
+    }
+
+    final entries = counts.entries.toList()
+      ..sort((first, second) => first.key.compareTo(second.key));
+    countryCounts.assignAll(
+      Map.fromEntries(
+        entries.map(
+          (entry) => MapEntry(countryNames[entry.key]!, entry.value),
+        ),
+      ),
     );
   }
 
@@ -84,7 +109,9 @@ class MothersController extends GetxController {
     final countryQuery = selectedCountry.value?.trim().toLowerCase() ?? '';
     final hospitalFilter = selectedHospitalFilter.value;
 
-    if (searchQuery.isEmpty && countryQuery.isEmpty && hospitalFilter == 'All') {
+    if (searchQuery.isEmpty &&
+        countryQuery.isEmpty &&
+        hospitalFilter == 'All') {
       filteredMothers.clear();
       isSearchActive.value = false;
       return;
@@ -99,7 +126,7 @@ class MothersController extends GetxController {
           mother.hospital.toLowerCase().contains(searchQuery);
 
       final matchesCountry = countryQuery.isEmpty ||
-          mother.countryValue.toLowerCase().contains(countryQuery);
+          mother.countryValue.trim().toLowerCase() == countryQuery;
 
       final hasHospital = mother.hospital.trim().isNotEmpty;
       final matchesHospital = hospitalFilter == 'All' ||
@@ -147,4 +174,3 @@ class MothersController extends GetxController {
     }
   }
 }
-

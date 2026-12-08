@@ -96,7 +96,7 @@ class NotificationToolTipWidgetController extends GetxController {
         FirebaseMessaging.onMessage.listen((message) async {
       final title = message.notification?.title ??
           message.data['title']?.toString() ??
-          'JamboMama notification';
+          'SmartMama notification';
       final body =
           message.notification?.body ?? message.data['body']?.toString() ?? '';
       final isEmergency = message.data['priority']?.toString() == 'emergency';

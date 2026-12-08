@@ -7,6 +7,7 @@ import 'package:jambomama_nigeria_admin_portal/core/theme/colors.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/model/health_professionals.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/app_text.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/country_filter_button.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/widgets/country_count_filter_chips.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_app_button.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_circular_progress_indicator.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_initial_loader_widget.dart';
@@ -82,13 +83,10 @@ class HealthProfessionalTab extends GetView<HealthProfessionalController> {
             ),
             const SizedBox(width: 10),
             Obx(
-              () {
-                final selectedCountry = controller.selectedCountry.value;
-                return CountryFilterButton(
-                  selectedCountry: selectedCountry,
-                  onChanged: controller.setSelectedCountry,
-                );
-              },
+              () => CountryFilterButton(
+                selectedCountry: controller.selectedCountry.value,
+                onChanged: controller.setSelectedCountry,
+              ),
             ),
             const SizedBox(width: 10),
             Obx(
@@ -171,6 +169,19 @@ class HealthProfessionalTab extends GetView<HealthProfessionalController> {
                 ),
               ],
             ],
+          );
+        }),
+
+        Obx(() {
+          final countryCounts = controller.countryCounts;
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: CountryCountFilterChips(
+              countryCounts: countryCounts,
+              totalUsers: controller.totalProfessionals,
+              selectedCountry: controller.selectedCountry.value,
+              onSelected: controller.setSelectedCountry,
+            ),
           );
         }),
 
@@ -349,4 +360,3 @@ class HealthProfessionalTab extends GetView<HealthProfessionalController> {
     );
   }
 }
-

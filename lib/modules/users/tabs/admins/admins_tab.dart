@@ -5,6 +5,8 @@ import 'package:jambomama_nigeria_admin_portal/core/theme/colors.dart';
 import 'package:jambomama_nigeria_admin_portal/modules/users/tabs/admins/admins_controller.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/model/admin_model.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/app_text.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/widgets/country_count_filter_chips.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/widgets/country_filter_button.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_app_button.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_circular_progress_indicator.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_search_text_field.dart';
@@ -81,6 +83,13 @@ class AdminsTab extends GetView<AdminsController> {
             ),
             const SizedBox(width: 10),
             Obx(
+              () => CountryFilterButton(
+                selectedCountry: controller.selectedCountry.value,
+                onChanged: controller.setSelectedCountry,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Obx(
               () => CustomAppButton(
                 child: const FaIcon(
                   FontAwesomeIcons.magnifyingGlass,
@@ -100,6 +109,7 @@ class AdminsTab extends GetView<AdminsController> {
         Obx(() {
           final currentStatus = controller.selectedStatusFilter.value;
           final currentRole = controller.selectedRoleFilter.value;
+          final currentCountry = controller.selectedCountry.value;
           final hasSearchText = controller.searchQuery.value.isNotEmpty;
 
           return Wrap(
@@ -133,6 +143,7 @@ class AdminsTab extends GetView<AdminsController> {
               ),
               if (currentStatus != 'All' ||
                   currentRole != 'All' ||
+                  currentCountry != null ||
                   hasSearchText) ...[
                 const SizedBox(width: 4),
                 InkWell(
@@ -166,6 +177,22 @@ class AdminsTab extends GetView<AdminsController> {
                 ),
               ],
             ],
+          );
+        }),
+
+        Obx(() {
+          if (!controller.canManageAdmins.value || controller.isLoading.value) {
+            return const SizedBox.shrink();
+          }
+          final countryCounts = controller.countryCounts;
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: CountryCountFilterChips(
+              countryCounts: countryCounts,
+              totalUsers: controller.totalAdmins,
+              selectedCountry: controller.selectedCountry.value,
+              onSelected: controller.setSelectedCountry,
+            ),
           );
         }),
 

@@ -26,9 +26,9 @@ class AdminAddHospitalLogic extends GetxController {
   final TextEditingController latitudeController = TextEditingController();
   final TextEditingController longitudeController = TextEditingController();
 
-  String selectedFacilityType = "Health Center";
-  bool isApproved = true;
-  bool hasEmergencyCare = true;
+  String selectedFacilityType = "Dispensary";
+  bool isApproved = false;
+  bool hasEmergencyCare = false;
   bool hasMaternityServices = true;
   bool isSubmitting = false;
 
@@ -38,12 +38,9 @@ class AdminAddHospitalLogic extends GetxController {
   List<Map<String, dynamic>> parsedCsvHospitals = [];
 
   final List<String> facilityTypes = [
-    "Health Center",
-    "General Hospital",
-    "Teaching Hospital",
-    "Maternity Hospital",
-    "Private Clinic",
-    "Primary Health Center",
+    "Dispensary",
+    "Primary Health Centers",
+    "Hospitals",
   ];
 
   @override
@@ -96,9 +93,9 @@ class AdminAddHospitalLogic extends GetxController {
     try {
       const sampleContent =
           "name,type,phoneNumber,email,address,district,stateValue,countryValue,latitude,longitude,status,hasEmergencyCare,hasMaternityServices\n"
-          "Gambo Sawaba General Hospital,General Hospital,+2348031234567,info@gambosawaba.org,Musa Yar Adua Street,Koforidua,Kaduna State,🇳🇬 Nigeria,11.0663,7.6996,true,true,true\n"
-          "Zaria Maternity Clinic,Maternity Hospital,+2348098765432,contact@zariamaternity.org,Tudun Wada,Zaria,Kaduna State,🇳🇬 Nigeria,11.0821,7.7214,true,true,true\n"
-          "Anchau Primary Health Center,Primary Health Center,+2348021112233,,Market Road,Anchau,Kaduna State,🇳🇬 Nigeria,10.9500,7.8500,true,false,true\n";
+          "Gambo Sawaba General Hospital,Hospitals,+2348031234567,info@gambosawaba.org,Musa Yar Adua Street,Koforidua,Kaduna State,🇳🇬 Nigeria,11.0663,7.6996,true,true,true\n"
+          "Zaria Maternity Clinic,Primary Health Centers,+2348098765432,contact@zariamaternity.org,Tudun Wada,Zaria,Kaduna State,🇳🇬 Nigeria,11.0821,7.7214,true,true,true\n"
+          "Anchau Primary Health Center,Dispensary,+2348021112233,,Market Road,Anchau,Kaduna State,🇳🇬 Nigeria,10.9500,7.8500,true,false,true\n";
 
       final bytes = Uint8List.fromList(utf8.encode(sampleContent));
 
@@ -372,7 +369,7 @@ class AdminAddHospitalLogic extends GetxController {
 
     return {
       "name": name,
-      "type": type.isNotEmpty ? type : "Health Center",
+      "type": type.isNotEmpty ? type : "Dispensary",
       "phoneNumber": phone,
       "email": email,
       "address": address,
@@ -450,7 +447,8 @@ class AdminAddHospitalLogic extends GetxController {
 
     try {
       final double lat = double.tryParse(latitudeController.text.trim()) ?? 0.0;
-      final double lng = double.tryParse(longitudeController.text.trim()) ?? 0.0;
+      final double lng =
+          double.tryParse(longitudeController.text.trim()) ?? 0.0;
 
       final hospitalData = {
         "name": nameController.text.trim(),

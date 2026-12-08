@@ -17,6 +17,7 @@ class AdminsController extends GetxController {
   final isSearchActive = false.obs;
   final selectedStatusFilter = 'All'.obs; // 'All', 'Approved', 'Pending'
   final selectedRoleFilter = 'All'.obs; // 'All', 'Super Admin', 'Admin'
+  final selectedCountry = RxnString();
   final updatingAdminIds = <String>{}.obs;
   final sendingPasswordResetIds = <String>{}.obs;
 
@@ -27,6 +28,8 @@ class AdminsController extends GetxController {
   late final TextEditingController searchController;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _adminsSubscription;
   String? _currentAdminId;
+  Map<String, int> _cachedCountryCounts = {};
+  int _countryCountsAdminLength = -1;
 
   String? get currentAdminId => _currentAdminId;
 
@@ -35,11 +38,39 @@ class AdminsController extends GetxController {
   int get approvedAdmins => admins.where((a) => a.isApproved).length;
   int get pendingAdmins => admins.where((a) => !a.isApproved).length;
   int get superAdminsCount => admins.where((a) => a.isSuperAdmin).length;
+  Map<String, int> get countryCounts {
+    if (_countryCountsAdminLength != admins.length) {
+      _updateCountryCounts();
+    }
+    return _cachedCountryCounts;
+  }
+
+  void _updateCountryCounts() {
+    final countryNames = <String, String>{};
+    final counts = <String, int>{};
+    for (final admin in admins) {
+      final country = admin.country?.trim() ?? '';
+      if (country.isNotEmpty) {
+        final countryKey = country.toLowerCase();
+        countryNames.putIfAbsent(countryKey, () => country);
+        counts[countryKey] = (counts[countryKey] ?? 0) + 1;
+      }
+    }
+    final entries = counts.entries.toList()
+      ..sort((first, second) => first.key.compareTo(second.key));
+    _cachedCountryCounts = Map.fromEntries(
+      entries.map(
+        (entry) => MapEntry(countryNames[entry.key]!, entry.value),
+      ),
+    );
+    _countryCountsAdminLength = admins.length;
+  }
 
   List<AdminModel> get filteredAdmins {
     final query = searchQuery.value.toLowerCase();
     final statusFilter = selectedStatusFilter.value;
     final roleFilter = selectedRoleFilter.value;
+    final countryFilter = selectedCountry.value?.trim().toLowerCase() ?? '';
 
     return admins.where((admin) {
       final matchesQuery = query.isEmpty ||
@@ -56,8 +87,16 @@ class AdminsController extends GetxController {
           (roleFilter == 'Super Admin' && admin.isSuperAdmin) ||
           (roleFilter == 'Admin' && !admin.isSuperAdmin);
 
-      return matchesQuery && matchesStatus && matchesRole;
+      final matchesCountry = countryFilter.isEmpty ||
+          admin.country?.trim().toLowerCase() == countryFilter;
+
+      return matchesQuery && matchesStatus && matchesRole && matchesCountry;
     }).toList();
+  }
+
+  void setSelectedCountry(String? country) {
+    selectedCountry.value = country;
+    searchAdmins(searchQuery.value);
   }
 
   void setStatusFilter(String status) {
@@ -127,6 +166,7 @@ class AdminsController extends GetxController {
                   .compareTo(second.username.toLowerCase()),
             );
           admins.assignAll(loadedAdmins);
+          _updateCountryCounts();
           isLoading.value = false;
           loadError.value = null;
         },
@@ -150,7 +190,8 @@ class AdminsController extends GetxController {
     searchQuery.value = query;
     isSearchActive.value = query.isNotEmpty ||
         selectedStatusFilter.value != 'All' ||
-        selectedRoleFilter.value != 'All';
+        selectedRoleFilter.value != 'All' ||
+        selectedCountry.value != null;
   }
 
   void clearAdminSearch() {
@@ -158,6 +199,7 @@ class AdminsController extends GetxController {
     searchQuery.value = '';
     selectedStatusFilter.value = 'All';
     selectedRoleFilter.value = 'All';
+    selectedCountry.value = null;
     isSearchActive.value = false;
   }
 

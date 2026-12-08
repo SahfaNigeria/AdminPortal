@@ -49,6 +49,8 @@ class _CopyToClipboardButtonState extends State<CopyToClipboardButton> {
   @override
   Widget build(BuildContext context) {
     final label = widget.label?.trim();
+    const copiedColor = Color(0xFF2E7D32);
+    final foregroundColor = _isCopied ? copiedColor : AppColors.primary;
     final tooltip = _isCopied
         ? 'Copied'
         : label == null || label.isEmpty
@@ -62,12 +64,21 @@ class _CopyToClipboardButtonState extends State<CopyToClipboardButton> {
       constraints: const BoxConstraints.tightFor(width: 32, height: 32),
       padding: EdgeInsets.zero,
       style: IconButton.styleFrom(
-        backgroundColor: AppColors.primary.withValues(alpha: 0.07),
-        foregroundColor:
-            _isCopied ? const Color(0xFF2E7D32) : AppColors.primary,
+        backgroundColor: foregroundColor.withValues(alpha: 0.08),
+        foregroundColor: foregroundColor,
+        overlayColor: foregroundColor.withValues(alpha: 0.12),
+        side: BorderSide(
+          color: foregroundColor.withValues(alpha: 0.18),
+          width: 1,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(9),
+        ),
       ),
       icon: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 160),
+        duration: const Duration(milliseconds: 200),
+        switchInCurve: Curves.easeOutBack,
+        switchOutCurve: Curves.easeIn,
         child: Icon(
           _isCopied ? Icons.check_rounded : Icons.content_copy_rounded,
           key: ValueKey<bool>(_isCopied),

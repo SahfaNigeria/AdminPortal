@@ -21,7 +21,7 @@ messaging.onBackgroundMessage((payload) => {
   if (payload.notification) return;
 
   const data = payload.data || {};
-  const title = data.title || "JamboMama Notification";
+  const title = data.title || "SmartMama Notification";
   const options = {
     body: data.body || "",
     icon: "/icons/Icon-192.png",

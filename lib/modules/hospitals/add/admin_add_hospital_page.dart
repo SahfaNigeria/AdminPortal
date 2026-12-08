@@ -316,7 +316,7 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: const [
                         AppText(
-                          text: "Batch Upload Hospitals via CSV",
+                          text: "Batch Upload Health Facilities via CSV",
                           size: 15,
                           fontWeight: FontWeight.w700,
                           color: AppColors.textPrimary,
@@ -324,7 +324,7 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                         SizedBox(height: 2),
                         AppText(
                           text:
-                              "Import multiple hospitals at once using a CSV spreadsheet file",
+                              "Import multiple health facilities at once using a CSV spreadsheet file",
                           size: 12,
                           color: AppColors.textSecondary,
                         ),
@@ -370,7 +370,8 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                       ),
                       const SizedBox(height: 12),
                       const AppText(
-                        text: "Select a CSV spreadsheet to import hospitals",
+                        text:
+                            "Select a CSV spreadsheet to import health facilities",
                         size: 13,
                         fontWeight: FontWeight.w700,
                         color: AppColors.textPrimary,
@@ -379,7 +380,7 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                       const SizedBox(height: 4),
                       const AppText(
                         text:
-                            "Upload standard .csv file containing hospital names, contact, address & coordinates",
+                            "Upload standard .csv file containing health facility names, contact, address & coordinates",
                         size: 11,
                         color: AppColors.textSecondary,
                         textAlign: TextAlign.center,
@@ -573,7 +574,7 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                             const SizedBox(height: 2),
                             AppText(
                               text:
-                                  "Parsed ${controller.parsedCsvHospitals.length} hospital entries.",
+                                  "Parsed ${controller.parsedCsvHospitals.length} health facility entries.",
                               size: 11,
                               color: const Color(0xFF2E7D32),
                             ),
@@ -842,7 +843,7 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                   Center(
                     child: AppText(
                       text:
-                          "+ ${controller.parsedCsvHospitals.length - 5} more hospital entries ready for upload",
+                          "+ ${controller.parsedCsvHospitals.length - 5} more health facility entries ready for upload",
                       size: 12,
                       fontWeight: FontWeight.w600,
                       color: AppColors.textSecondary,
@@ -870,7 +871,7 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                             const SizedBox(width: 8),
                             AppText(
                               text:
-                                  "Upload ${controller.parsedCsvHospitals.length} Hospitals",
+                                  "Upload ${controller.parsedCsvHospitals.length} Health Facilities",
                               size: 13,
                               fontWeight: FontWeight.w600,
                               color: Colors.white,
@@ -937,7 +938,7 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                             const SizedBox(width: 8),
                             AppText(
                               text:
-                                  "Upload ${controller.parsedCsvHospitals.length} Hospitals",
+                                  "Upload ${controller.parsedCsvHospitals.length} Health Facilities",
                               size: 13,
                               fontWeight: FontWeight.w600,
                               color: Colors.white,
@@ -1011,7 +1012,7 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                                       ),
                                       SizedBox(width: 8),
                                       AppText(
-                                        text: "Back to Hospitals",
+                                        text: "Back to Health Facilities",
                                         size: 13,
                                         fontWeight: FontWeight.w600,
                                         color: AppColors.textPrimary,
@@ -1052,7 +1053,7 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                                             CrossAxisAlignment.start,
                                         children: const [
                                           AppText(
-                                            text: "Add New Hospital",
+                                            text: "Add New Health Facility",
                                             size: 20,
                                             fontWeight: FontWeight.w700,
                                             color: AppColors.textPrimary,
@@ -1060,7 +1061,7 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                                           SizedBox(height: 4),
                                           AppText(
                                             text:
-                                                "Register a new healthcare facility or hospital into the JamboMama platform",
+                                                "Register a new health facility into the SmartMama platform",
                                             size: 13,
                                             color: AppColors.textSecondary,
                                           ),
@@ -1096,7 +1097,7 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                                               .buildingCircleCheck,
                                           title: "Basic Facility Information",
                                           subtitle:
-                                              "Hospital name, facility classification, and main contacts",
+                                              "Health facility name, classification, and main contacts",
                                         ),
                                         const SizedBox(height: 16),
 
@@ -1107,8 +1108,7 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                                             children: [
                                               Expanded(
                                                 child: _buildInputField(
-                                                  label:
-                                                      "Hospital / Facility Name",
+                                                  label: "Health Facility Name",
                                                   controller:
                                                       controller.nameController,
                                                   hintText:
@@ -1161,7 +1161,7 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                                           ),
                                         ] else ...[
                                           _buildInputField(
-                                            label: "Hospital / Facility Name",
+                                            label: "Health Facility Name",
                                             controller:
                                                 controller.nameController,
                                             hintText:
@@ -1415,7 +1415,7 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                                         _buildToggleTile(
                                           title: "Approved & Verified Facility",
                                           subtitle:
-                                              "When active, this hospital is instantly visible and verified on the app",
+                                              "When active, this health facility is instantly visible and verified on the app",
                                           value: controller.isApproved,
                                           onChanged: (val) =>
                                               controller.setApproved(val),
@@ -1456,7 +1456,7 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                                               CustomAppButton(
                                                 onTap: () => controller
                                                     .submitForm(context),
-                                                title: "Save Hospital",
+                                                title: "Save Health Facility",
                                                 isLoading:
                                                     controller.isSubmitting,
                                               ),
@@ -1533,7 +1533,7 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                                               CustomAppButton(
                                                 onTap: () => controller
                                                     .submitForm(context),
-                                                title: "Save Hospital",
+                                                title: "Save Health Facility",
                                                 isLoading:
                                                     controller.isSubmitting,
                                               ),

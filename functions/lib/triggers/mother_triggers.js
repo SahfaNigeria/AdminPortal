@@ -15,7 +15,7 @@ exports.onMotherCreated = (0, firestore_1.onDocumentCreated)("New Mothers/{mothe
     await (0, notification_service_1.createAndDeliverNotification)("mother_registration", {
         eventId: `mother_create:${event.params.motherId}`,
         title: "New Account Registration",
-        body: "A new mother has registered on JamboMama.",
+        body: "A new mother has registered on SmartMama.",
         targetNationality: nationality,
         referenceId: event.params.motherId,
         referenceCollection: "New Mothers",

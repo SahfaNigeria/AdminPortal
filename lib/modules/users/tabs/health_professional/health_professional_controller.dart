@@ -21,6 +21,8 @@ class HealthProfessionalController extends GetxController {
   final updatingProfessionalIds = <String>{}.obs;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>?
       _professionalsSubscription;
+  Map<String, int> _cachedCountryCounts = {};
+  int _countryCountsProfessionalLength = -1;
 
   // Stats getters from Firestore data
   int get totalProfessionals => allHealthProfessionals.length;
@@ -33,6 +35,34 @@ class HealthProfessionalController extends GetxController {
       .where((f) => f.isNotEmpty)
       .toSet()
       .length;
+  Map<String, int> get countryCounts {
+    if (_countryCountsProfessionalLength != allHealthProfessionals.length) {
+      _updateCountryCounts();
+    }
+    return _cachedCountryCounts;
+  }
+
+  void _updateCountryCounts() {
+    final countryNames = <String, String>{};
+    final counts = <String, int>{};
+    for (final professional in allHealthProfessionals) {
+      final country = professional.countryValue.trim();
+      if (country.isEmpty) {
+        continue;
+      }
+
+      final countryKey = country.toLowerCase();
+      countryNames.putIfAbsent(countryKey, () => country);
+      counts[countryKey] = (counts[countryKey] ?? 0) + 1;
+    }
+
+    final entries = counts.entries.toList()
+      ..sort((first, second) => first.key.compareTo(second.key));
+    _cachedCountryCounts = Map.fromEntries(
+      entries.map((entry) => MapEntry(countryNames[entry.key]!, entry.value)),
+    );
+    _countryCountsProfessionalLength = allHealthProfessionals.length;
+  }
 
   @override
   void onInit() {
@@ -58,6 +88,7 @@ class HealthProfessionalController extends GetxController {
             .map((doc) => HealthProfessionalsModel.fromFirestore(doc))
             .toList();
         allHealthProfessionals.assignAll(items);
+        _updateCountryCounts();
         isLoadingStats.value = false;
 
         if (isSearchActive.value) {
@@ -104,7 +135,7 @@ class HealthProfessionalController extends GetxController {
           professional.professional.toLowerCase().contains(searchQuery);
 
       final matchesCountry = countryQuery.isEmpty ||
-          professional.countryValue.toLowerCase().contains(countryQuery);
+          professional.countryValue.trim().toLowerCase() == countryQuery;
 
       final matchesStatus = statusFilter == 'All' ||
           (statusFilter == 'Approved' && professional.approved) ||
@@ -178,4 +209,3 @@ class HealthProfessionalController extends GetxController {
     }
   }
 }
-

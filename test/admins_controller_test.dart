@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jambomama_nigeria_admin_portal/modules/users/tabs/admins/admins_controller.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/model/admin_model.dart';
 
@@ -51,5 +52,54 @@ void main() {
 
     expect(controller.isSearchActive.value, isFalse);
     expect(controller.filteredAdmins, hasLength(2));
+  });
+
+  test('country counts and filter use the Firestore admin country values', () {
+    final controller = AdminsController()
+      ..searchController = TextEditingController();
+    controller.admins.addAll(
+      const [
+        AdminModel(
+          id: 'one',
+          username: 'Admin One',
+          email: 'one@example.com',
+          country: 'Nigeria',
+        ),
+        AdminModel(
+          id: 'two',
+          username: 'Admin Two',
+          email: 'two@example.com',
+          country: 'nigeria',
+        ),
+        AdminModel(
+          id: 'three',
+          username: 'Admin Three',
+          email: 'three@example.com',
+          country: 'Ghana',
+        ),
+        AdminModel(
+          id: 'four',
+          username: 'Admin Four',
+          email: 'four@example.com',
+        ),
+      ],
+    );
+
+    expect(controller.countryCounts, {'Nigeria': 2, 'Ghana': 1});
+
+    controller.setSelectedCountry('Nigeria');
+
+    expect(controller.isSearchActive.value, isTrue);
+    expect(
+      controller.filteredAdmins.map((admin) => admin.id),
+      containsAll(['one', 'two']),
+    );
+    expect(controller.filteredAdmins, hasLength(2));
+
+    controller.clearAdminSearch();
+
+    expect(controller.selectedCountry.value, isNull);
+    expect(controller.filteredAdmins, hasLength(4));
+    controller.searchController.dispose();
   });
 }

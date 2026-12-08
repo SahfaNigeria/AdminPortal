@@ -7,6 +7,7 @@ import 'package:jambomama_nigeria_admin_portal/core/theme/colors.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/model/mothers_model.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/app_text.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/country_filter_button.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/widgets/country_count_filter_chips.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_app_button.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_circular_progress_indicator.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_initial_loader_widget.dart';
@@ -81,13 +82,10 @@ class MothersTab extends GetView<MothersController> {
             ),
             const SizedBox(width: 10),
             Obx(
-              () {
-                final selectedCountry = controller.selectedCountry.value;
-                return CountryFilterButton(
-                  selectedCountry: selectedCountry,
-                  onChanged: controller.setSelectedCountry,
-                );
-              },
+              () => CountryFilterButton(
+                selectedCountry: controller.selectedCountry.value,
+                onChanged: controller.setSelectedCountry,
+              ),
             ),
             const SizedBox(width: 10),
             Obx(
@@ -104,13 +102,25 @@ class MothersTab extends GetView<MothersController> {
           ],
         ),
 
-        const SizedBox(height: 14),
+        const SizedBox(height: 8),
+
+        Obx(
+          () => CountryCountFilterChips(
+            countryCounts: controller.countryCounts,
+            totalUsers: controller.totalMothers,
+            selectedCountry: controller.selectedCountry.value,
+            onSelected: controller.setSelectedCountry,
+          ),
+        ),
+
+        const SizedBox(height: 8),
 
         // Hospital Filter Segment Chips & Reset Action
         Obx(() {
           final currentHospitalFilter = controller.selectedHospitalFilter.value;
           final currentCountry = controller.selectedCountry.value;
-          final hasSearchText = controller.searchController.text.trim().isNotEmpty;
+          final hasSearchText =
+              controller.searchController.text.trim().isNotEmpty;
 
           return Wrap(
             spacing: 8,
@@ -177,7 +187,8 @@ class MothersTab extends GetView<MothersController> {
         SizedBox(
           height: MediaQuery.of(context).size.height * 0.6,
           child: Obx(() {
-            if (controller.isLoadingStats.value && controller.allMothers.isEmpty) {
+            if (controller.isLoadingStats.value &&
+                controller.allMothers.isEmpty) {
               return const Center(
                 child: CustomCircularProgressIndicator(
                   height: 30,
@@ -330,4 +341,3 @@ class MothersTab extends GetView<MothersController> {
     );
   }
 }
-

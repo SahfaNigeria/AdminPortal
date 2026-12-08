@@ -19,7 +19,7 @@ exports.onHealthProfessionalCreated = (0, firestore_1.onDocumentCreated)("Health
     await (0, notification_service_1.createAndDeliverNotification)("health_professional_registration", {
         eventId: `hp_create:${event.params.professionalId}`,
         title: "New Health Professional Registration",
-        body: "A new health professional has registered on JamboMama.",
+        body: "A new health professional has registered on SmartMama.",
         targetNationality: nationalityFrom(data),
         referenceId: event.params.professionalId,
         referenceCollection: "Health Professionals",

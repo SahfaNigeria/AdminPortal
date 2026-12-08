@@ -17,7 +17,7 @@ export const onMotherCreated = onDocumentCreated(
     await createAndDeliverNotification("mother_registration", {
       eventId: `mother_create:${event.params.motherId}`,
       title: "New Account Registration",
-      body: "A new mother has registered on JamboMama.",
+      body: "A new mother has registered on SmartMama.",
       targetNationality: nationality,
       referenceId: event.params.motherId,
       referenceCollection: "New Mothers",

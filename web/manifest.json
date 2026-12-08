@@ -1,11 +1,11 @@
 {
-    "name": "SafeMama Nigeria Admin",
-    "short_name": "SafeMama Nigeria",
+    "name": "SmartMama Nigeria Admin",
+    "short_name": "SmartMama Nigeria",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FCFEFF",
     "theme_color": "#BA2F30",
-    "description": "SafeMama Nigeria Admin Dashboard.",
+    "description": "SmartMama Nigeria Admin Dashboard.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

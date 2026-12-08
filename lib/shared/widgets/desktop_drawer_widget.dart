@@ -105,7 +105,7 @@ class DesktopDraweWidget extends StatelessWidget {
                           CustomListTileWidget(
                             iconSize: 15,
                             textSize: 14,
-                            text: "Hospitals",
+                            text: "Health Facilities",
                             iconData: FontAwesomeIcons.hospital,
                             enabled:
                                 currentRoute == RouteHelpers.adminHospitals,

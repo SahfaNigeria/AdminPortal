@@ -25,7 +25,7 @@ export const onHealthProfessionalCreated = onDocumentCreated(
       {
         eventId: `hp_create:${event.params.professionalId}`,
         title: "New Health Professional Registration",
-        body: "A new health professional has registered on JamboMama.",
+        body: "A new health professional has registered on SmartMama.",
         targetNationality: nationalityFrom(data),
         referenceId: event.params.professionalId,
         referenceCollection: "Health Professionals",

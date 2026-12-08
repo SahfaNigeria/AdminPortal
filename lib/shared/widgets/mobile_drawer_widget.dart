@@ -198,7 +198,7 @@ class _AppDrawerState extends State<AppDrawer> {
                         CustomListTileWidget(
                           iconSize: 14,
                           textSize: 12,
-                          text: "Hospitals",
+                          text: "Health Facilities",
                           iconData: FontAwesomeIcons.hospital,
                           enabled: currentRoute == RouteHelpers.adminHospitals,
                           onTap: () {

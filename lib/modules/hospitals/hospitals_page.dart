@@ -34,15 +34,16 @@ class HospitalsPage extends GetView<HospitalPageController> {
 
               // Overview Statistics Section
               DashBoardSectionWidget(
-                title: "Hospitals Overview",
-                subtitle: "Real-time statistics of platform registered hospitals",
+                title: "Health Facilities Overview",
+                subtitle:
+                    "Real-time statistics of platform registered health facilities",
                 icon: FontAwesomeIcons.hospital,
                 child: Obx(() {
                   return ResponsiveArrangementWidget(
                     spacing: 16,
                     children: [
                       StatisticsCardWidget(
-                        title: "Total Hospitals",
+                        title: "Total Health Facilities",
                         subtitle: "All registered facilities",
                         value: controller.totalHospitals,
                         icon: FontAwesomeIcons.hospital,
@@ -50,7 +51,7 @@ class HospitalsPage extends GetView<HospitalPageController> {
                         onTap: () => controller.setStatusFilter('All'),
                       ),
                       StatisticsCardWidget(
-                        title: "Approved Hospitals",
+                        title: "Approved Health Facilities",
                         subtitle: "Verified platform facilities",
                         value: controller.approvedHospitals,
                         icon: FontAwesomeIcons.circleCheck,
@@ -58,7 +59,7 @@ class HospitalsPage extends GetView<HospitalPageController> {
                         onTap: () => controller.setStatusFilter('Approved'),
                       ),
                       StatisticsCardWidget(
-                        title: "Pending Hospitals",
+                        title: "Pending Health Facilities",
                         subtitle: "Awaiting verification",
                         value: controller.pendingHospitals,
                         icon: FontAwesomeIcons.clock,
@@ -72,10 +73,11 @@ class HospitalsPage extends GetView<HospitalPageController> {
 
               const SizedBox(height: 24),
 
-              // Hospital Management Section
+              // Health Facility Management Section
               DashBoardSectionWidget(
-                title: "Hospital Management",
-                subtitle: "Search, filter, approve, and manage registered hospitals",
+                title: "Health Facility Management",
+                subtitle:
+                    "Search, filter, approve, and manage registered health facilities",
                 icon: FontAwesomeIcons.sliders,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -85,7 +87,7 @@ class HospitalsPage extends GetView<HospitalPageController> {
                         children: [
                           Expanded(
                             child: CustomSearchTextField(
-                              fieldTitle: "Hospitals",
+                              fieldTitle: "Health Facilities",
                               controller: controller.searchController,
                               onChanged: (val) => controller.filterHospitals(val),
                             ),
@@ -121,7 +123,7 @@ class HospitalsPage extends GetView<HospitalPageController> {
                               ),
                               SizedBox(width: 8),
                               AppText(
-                                text: "Add Hospital",
+                                text: "Add Health Facility",
                                 color: AppColors.surface,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -134,7 +136,7 @@ class HospitalsPage extends GetView<HospitalPageController> {
                         children: [
                           Expanded(
                             child: CustomSearchTextField(
-                              fieldTitle: "Hospitals",
+                              fieldTitle: "Health Facilities",
                               controller: controller.searchController,
                               onChanged: (val) => controller.filterHospitals(val),
                             ),
@@ -166,7 +168,7 @@ class HospitalsPage extends GetView<HospitalPageController> {
                                 ),
                                 SizedBox(width: 8),
                                 AppText(
-                                  text: "Add Hospital",
+                                  text: "Add Health Facility",
                                   color: AppColors.surface,
                                   size: 14.5,
                                   fontWeight: FontWeight.w600,
@@ -352,8 +354,8 @@ class HospitalsPage extends GetView<HospitalPageController> {
                           return Center(
                             child: AppText(
                               text: controller.isSearchActive
-                                  ? "No hospitals match your filter or search."
-                                  : "No hospitals found.",
+                                  ? "No health facilities match your filter or search."
+                                  : "No health facilities found.",
                               size: 16,
                               color: AppColors.textSecondary,
                             ),
@@ -557,10 +559,12 @@ class HospitalsPage extends GetView<HospitalPageController> {
 
     return Obx(
       () => UsersExpandableWidget(
-        userName: hospital.name.isNotEmpty ? hospital.name : "Unnamed Hospital",
+        userName: hospital.name.isNotEmpty
+            ? hospital.name
+            : "Unnamed Health Facility",
         userId: hospital.id,
         IdName: "ID:",
-        userRole: "Hospital",
+        userRole: "Health Facility",
         status: isVerified ? "Approved" : "Pending",
         email: hospital.email.isNotEmpty ? hospital.email : null,
         phoneNumber:
