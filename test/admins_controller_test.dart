@@ -24,6 +24,54 @@ void main() {
       expect(controller.draftIsApproved.value, isTrue);
       expect(controller.selectedTabs, [AdminTab.users]);
     });
+
+    test('country assignments can be prepared, changed, replaced, and cleared',
+        () {
+      final controller = AdminsController();
+      const admin = AdminModel(
+        id: 'admin-id',
+        username: 'Admin',
+        email: 'admin@example.com',
+        country: 'Nigeria',
+        assignedCountries: ['Nigeria', 'Ghana'],
+      );
+
+      controller.prepareAccessReview(admin);
+
+      expect(controller.draftAssignedCountries, ['Nigeria', 'Ghana']);
+
+      controller.setCountryAssignment('Kenya', true);
+      expect(
+        controller.draftAssignedCountries,
+        ['Nigeria', 'Ghana', 'Kenya'],
+      );
+
+      controller.setCountryAssignment('Ghana', false);
+      expect(controller.draftAssignedCountries, ['Nigeria', 'Kenya']);
+
+      controller.clearCountryAssignments();
+      expect(controller.draftAssignedCountries, isEmpty);
+    });
+
+    test(
+        'preparing a Super Admin preserves its unrestricted role but hides assignments',
+        () {
+      final controller = AdminsController();
+      const superAdmin = AdminModel(
+        id: 'super-id',
+        username: 'Super Admin',
+        email: 'super@example.com',
+        accountType: AccountType.superAdmin,
+        isApproved: true,
+        assignedCountries: [],
+      );
+
+      controller.prepareAccessReview(superAdmin);
+
+      expect(controller.draftAccountType.value, AccountType.superAdmin);
+      expect(superAdmin.accessibleCountries, isEmpty);
+      expect(controller.draftAssignedCountries, isEmpty);
+    });
   });
 
   test('admin search activates for a query and resets for an empty query', () {

@@ -1,4 +1,5 @@
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:country_picker/country_picker.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:jambomama_nigeria_admin_portal/core/theme/colors.dart';
@@ -10,6 +11,7 @@ import 'package:jambomama_nigeria_admin_portal/shared/widgets/country_filter_but
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_app_button.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_circular_progress_indicator.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_search_text_field.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/widgets/country_selection_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/responsive_arrangement_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/statistics_card_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/users_expandable_widget.dart';
@@ -181,7 +183,7 @@ class AdminsTab extends GetView<AdminsController> {
         }),
 
         Obx(() {
-          if (!controller.canManageAdmins.value || controller.isLoading.value) {
+          if (controller.isLoading.value) {
             return const SizedBox.shrink();
           }
           final countryCounts = controller.countryCounts;
@@ -222,13 +224,6 @@ class AdminsTab extends GetView<AdminsController> {
                     color: AppColors.primary,
                   ),
                 ),
-              );
-            }
-
-            if (!controller.canManageAdmins.value) {
-              return const _MessageState(
-                message: 'Administrator management is available to approved '
-                    'Super Admins only.',
               );
             }
 
@@ -300,6 +295,16 @@ class AdminsTab extends GetView<AdminsController> {
     final details = <String, String>{
       'Account Type': admin.accountType.displayName,
       'Tab Access': tabAccess,
+      'Registration Country': admin.country?.trim().isNotEmpty == true
+          ? admin.country!.trim()
+          : 'Not specified',
+      'Country Access': admin.isSuperAdmin
+          ? 'All countries'
+          : admin.assignedCountries.isNotEmpty
+              ? admin.assignedCountries.join(', ')
+              : (admin.country?.trim().isNotEmpty == true
+                  ? '${admin.country!.trim()} (registration fallback)'
+                  : 'No country access'),
       if (admin.approvedBySuperAdminId?.isNotEmpty ?? false)
         'Approved By': admin.approvedBySuperAdminId!,
       if (admin.createdAt != null)
@@ -320,9 +325,10 @@ class AdminsTab extends GetView<AdminsController> {
         additionalDetails: details,
         isApproved: admin.isApproved,
         isLoading: controller.updatingAdminIds.contains(admin.id),
-        showActionButtons: admin.email.trim().isNotEmpty || !isCurrentAdmin,
+        showActionButtons: controller.canManageAdmins.value &&
+            (admin.email.trim().isNotEmpty || !isCurrentAdmin),
         customActions: [
-          if (admin.email.trim().isNotEmpty)
+          if (admin.email.trim().isNotEmpty && controller.canManageAdmins.value)
             CustomAppButton(
               title: 'Send reset link',
               isLoading: controller.sendingPasswordResetIds.contains(admin.id),
@@ -331,9 +337,17 @@ class AdminsTab extends GetView<AdminsController> {
                 admin.email,
               ),
             ),
-          if (!isCurrentAdmin)
+          if (!isCurrentAdmin && controller.canManageAdmins.value)
             CustomAppButton(
               title: admin.isApproved ? 'Manage Access' : 'Review & Approve',
+              isLoading: controller.updatingAdminIds.contains(admin.id),
+              onTap: () => _openAccessReview(context, admin),
+            ),
+          if (!isCurrentAdmin &&
+              admin.isAdmin &&
+              controller.canManageAdmins.value)
+            CustomAppButton(
+              title: 'Manage Countries',
               isLoading: controller.updatingAdminIds.contains(admin.id),
               onTap: () => _openAccessReview(context, admin),
             ),
@@ -574,6 +588,25 @@ class _AdminAccessDialog extends StatelessWidget {
                       ),
                       const SizedBox(height: 22),
                       _AdminDialogSectionTitle(
+                        title: 'Country access',
+                        subtitle: isSuperAdmin
+                            ? 'Super Admins have unrestricted country access.'
+                            : 'Choose additional countries or clear assignments '
+                                'to use the registration country.',
+                      ),
+                      const SizedBox(height: 12),
+                      if (isSuperAdmin)
+                        const _AdminInfoNotice(
+                          message:
+                              'Country assignments do not apply to Super Admins.',
+                        )
+                      else
+                        _AdminCountryAssignmentSection(
+                          controller: controller,
+                          admin: admin,
+                        ),
+                      const SizedBox(height: 22),
+                      _AdminDialogSectionTitle(
                         title: 'Dashboard access',
                         subtitle: isSuperAdmin
                             ? 'Super Admins automatically have all access.'
@@ -707,6 +740,210 @@ class _AdminAccessDialog extends StatelessWidget {
       case AdminTab.contents:
         return FontAwesomeIcons.fileLines;
     }
+  }
+}
+
+class _AdminCountryAssignmentSection extends StatefulWidget {
+  const _AdminCountryAssignmentSection({
+    required this.controller,
+    required this.admin,
+  });
+
+  final AdminsController controller;
+  final AdminModel admin;
+
+  @override
+  State<_AdminCountryAssignmentSection> createState() =>
+      _AdminCountryAssignmentSectionState();
+}
+
+class _AdminCountryAssignmentSectionState
+    extends State<_AdminCountryAssignmentSection> {
+  final TextEditingController _searchController = TextEditingController();
+  late final List<Country> _countries;
+  String _searchQuery = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _countries = CountryService().getAll()
+      ..sort(
+        (first, second) =>
+            first.name.toLowerCase().compareTo(second.name.toLowerCase()),
+      );
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final countries = _countries.where((country) {
+      return country.name.toLowerCase().contains(_searchQuery);
+    }).toList();
+
+    return Obx(() {
+      final assignments = widget.controller.draftAssignedCountries;
+      final registrationCountry = widget.admin.country?.trim() ?? '';
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF7F7F8),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFE9E9EC)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const AppText(
+                  text: 'REGISTRATION COUNTRY',
+                  size: 10,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textSecondary,
+                ),
+                const SizedBox(height: 5),
+                AppText(
+                  text: registrationCountry.isEmpty
+                      ? 'Not specified'
+                      : registrationCountry,
+                  size: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _searchController,
+            onChanged: (value) {
+              setState(() => _searchQuery = value.trim().toLowerCase());
+            },
+            decoration: InputDecoration(
+              hintText: 'Search available countries',
+              prefixIcon: const Icon(Icons.search_rounded, size: 20),
+              suffixIcon: _searchQuery.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Clear search',
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() => _searchQuery = '');
+                      },
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                    ),
+              isDense: true,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              AppText(
+                text: '${assignments.length} '
+                    '${assignments.length == 1 ? 'country' : 'countries'} selected',
+                size: 12,
+                color: AppColors.textSecondary,
+                fontWeight: FontWeight.w600,
+              ),
+              const Spacer(),
+              TextButton(
+                onPressed: assignments.isEmpty
+                    ? null
+                    : widget.controller.clearCountryAssignments,
+                child: const AppText(
+                  text: 'Clear all',
+                  size: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.primary,
+                ),
+              ),
+            ],
+          ),
+          Container(
+            constraints: const BoxConstraints(maxHeight: 220),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFE9E9EC)),
+            ),
+            child: countries.isEmpty
+                ? const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(16),
+                      child: AppText(
+                        text: 'No matching countries',
+                        size: 12,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  )
+                : ListView.separated(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    itemCount: countries.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (context, index) {
+                      final country = countries[index];
+                      final isSelected = assignments.any(
+                        (assigned) => AdminModel.countryMatches(
+                          assigned,
+                          country.name,
+                        ),
+                      );
+
+                      return CheckboxListTile(
+                        value: isSelected,
+                        dense: true,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        activeColor: AppColors.primary,
+                        title: Row(
+                          children: [
+                            Text(
+                              countryFlag(country.countryCode),
+                              style: const TextStyle(fontSize: 18),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: AppText(
+                                text: country.name,
+                                size: 13,
+                                fontWeight: isSelected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                        onChanged: (selected) {
+                          widget.controller.setCountryAssignment(
+                            country.name,
+                            selected ?? false,
+                          );
+                        },
+                      );
+                    },
+                  ),
+          ),
+          if (assignments.isEmpty) ...[
+            const SizedBox(height: 10),
+            _AdminInfoNotice(
+              message: registrationCountry.isEmpty
+                  ? 'No assignments and no registration country means no country access.'
+                  : 'Assignments are cleared. This admin will use $registrationCountry.',
+            ),
+          ],
+        ],
+      );
+    });
   }
 }
 

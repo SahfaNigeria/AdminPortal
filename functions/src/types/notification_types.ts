@@ -9,6 +9,7 @@ export interface Recipient {
   id: string;
   role: "admin" | "super_admin";
   country: string | null;
+  assignedCountries: string[];
   isApproved: boolean;
 }
 

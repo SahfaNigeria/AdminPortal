@@ -36,6 +36,7 @@ dependencies:
   cupertino_icons: ^2.0.0
   firebase_core: ^5.2.0
   firebase_auth: ^7.1.0
+  cloud_functions: ^7.1.0
   go_transitions: ^0.8.4
   material_ui: ^1.11.1
   google_fonts: ^9.0.0

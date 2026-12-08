@@ -3,7 +3,33 @@ import {Recipient} from "../types/notification_types";
 import {TargetingMode} from "../config/notification_rules";
 
 function normalized(value: unknown): string {
-  return typeof value === "string" ? value.trim().toLowerCase() : "";
+  if (typeof value !== "string") return "";
+  const withoutFlag = value
+    .replace(/[\u{1F1E6}-\u{1F1FF}]{2}/gu, "")
+    .trim();
+  return withoutFlag.replace(/\s+/g, " ").toLowerCase();
+}
+
+function accessibleCountries(data: Record<string, unknown>): string[] {
+  const assignments = Array.isArray(data.assignedCountries)
+    ? data.assignedCountries
+      .filter((value): value is string => typeof value === "string")
+      .map(normalized)
+      .filter((value) => value.length > 0)
+    : [];
+
+  if (assignments.length > 0) {
+    return [...new Set(assignments)];
+  }
+
+  const registrationCountry =
+    typeof data.country === "string"
+      ? normalized(data.country)
+      : typeof data.countryValue === "string"
+        ? normalized(data.countryValue)
+        : "";
+
+  return registrationCountry ? [registrationCountry] : [];
 }
 
 export async function selectRecipients(
@@ -30,16 +56,16 @@ export async function selectRecipients(
     if (
       targeting === "nationality" &&
       !isSuperAdmin &&
-      targetNationality &&
-      normalized(data.country ?? data.countryValue) !== targetNationality
+      targetNationality
     ) {
-      continue;
+      if (!accessibleCountries(data).includes(targetNationality)) continue;
     }
 
     recipients.push({
       id: doc.id,
       role: isSuperAdmin ? "super_admin" : "admin",
       country: (data.country ?? data.countryValue ?? null) as string | null,
+      assignedCountries: accessibleCountries(data),
       isApproved: data.isApproved === true,
     });
   }

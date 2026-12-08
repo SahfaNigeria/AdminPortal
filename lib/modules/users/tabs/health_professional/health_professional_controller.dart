@@ -5,6 +5,9 @@ import 'package:jambomama_nigeria_admin_portal/core/firebase/firebase_reference.
 import 'package:jambomama_nigeria_admin_portal/shared/model/health_professionals.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/utils/firebase_error.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/utils/toast.dart';
+import 'package:jambomama_nigeria_admin_portal/modules/profile/access/admin_access_controller.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/model/admin_model.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/utils/country_access_query.dart';
 import 'package:material_ui/material_ui.dart';
 
 class HealthProfessionalController extends GetxController {
@@ -21,6 +24,12 @@ class HealthProfessionalController extends GetxController {
   final updatingProfessionalIds = <String>{}.obs;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>?
       _professionalsSubscription;
+  final _professionalsSubscriptions =
+      <StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>[];
+  Worker? _accessWorker;
+  AdminModel? _currentAdmin;
+  int _scopeGeneration = 0;
+  bool get _isSuperAdmin => _currentAdmin?.isSuperAdmin ?? false;
   Map<String, int> _cachedCountryCounts = {};
   int _countryCountsProfessionalLength = -1;
 
@@ -51,7 +60,7 @@ class HealthProfessionalController extends GetxController {
         continue;
       }
 
-      final countryKey = country.toLowerCase();
+      final countryKey = AdminModel.normalizeCountryName(country);
       countryNames.putIfAbsent(countryKey, () => country);
       counts[countryKey] = (counts[countryKey] ?? 0) + 1;
     }
@@ -67,43 +76,142 @@ class HealthProfessionalController extends GetxController {
   @override
   void onInit() {
     searchController = TextEditingController();
-    _subscribeToProfessionals();
     super.onInit();
+    unawaited(_initializeCountryAccess());
   }
 
   @override
   void onClose() {
     _professionalsSubscription?.cancel();
+    for (final subscription in _professionalsSubscriptions) {
+      subscription.cancel();
+    }
+    _professionalsSubscriptions.clear();
+    _accessWorker?.dispose();
     searchController.dispose();
     super.onClose();
   }
 
+  Future<void> _initializeCountryAccess() async {
+    final access = Get.isRegistered<AdminAccessController>()
+        ? Get.find<AdminAccessController>()
+        : Get.put(AdminAccessController());
+
+    await access.refreshCurrentAdmin();
+    _currentAdmin = access.admin.value;
+    _subscribeToProfessionals();
+
+    _accessWorker = ever<AdminModel?>(access.admin, (admin) {
+      if (admin?.id == _currentAdmin?.id &&
+          admin?.updatedAt == _currentAdmin?.updatedAt &&
+          admin?.assignedCountries.join('|') ==
+              _currentAdmin?.assignedCountries.join('|') &&
+          admin?.country == _currentAdmin?.country &&
+          admin?.accountType == _currentAdmin?.accountType &&
+          admin?.isApproved == _currentAdmin?.isApproved) {
+        return;
+      }
+      _currentAdmin = admin;
+      _subscribeToProfessionals();
+    });
+  }
+
   /// Real-time subscription to healthProfessionals collection in Firestore
   void _subscribeToProfessionals() {
+    final generation = ++_scopeGeneration;
     isLoadingStats.value = true;
-    _professionalsSubscription =
-        FirebaseReference.healthProfessionals.snapshots().listen(
-      (snapshot) {
-        final items = snapshot.docs
-            .map((doc) => HealthProfessionalsModel.fromFirestore(doc))
-            .toList();
-        allHealthProfessionals.assignAll(items);
-        _updateCountryCounts();
-        isLoadingStats.value = false;
+    _professionalsSubscription?.cancel();
+    _professionalsSubscription = null;
+    for (final subscription in _professionalsSubscriptions) {
+      subscription.cancel();
+    }
+    _professionalsSubscriptions.clear();
 
-        if (isSearchActive.value) {
-          filterHealthProfessionals();
-        }
-      },
-      onError: (error) {
+    if (_currentAdmin == null ||
+        !_currentAdmin!.isApproved ||
+        (!_isSuperAdmin && _currentAdmin!.accessibleCountries.isEmpty)) {
+      allHealthProfessionals.clear();
+      filteredHealthProfessionals.clear();
+      _updateCountryCounts();
+      isLoadingStats.value = false;
+      return;
+    }
+
+    final chunkSnapshots =
+        <Map<String, QueryDocumentSnapshot<Map<String, dynamic>>>>[];
+    final superAdminSnapshots =
+        <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
+
+    void publish() {
+      final mergedSnapshots =
+          <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
+      mergedSnapshots.addAll(superAdminSnapshots);
+      for (final chunk in chunkSnapshots) {
+        mergedSnapshots.addAll(chunk);
+      }
+      final items = mergedSnapshots.values
+          .map((doc) => HealthProfessionalsModel.fromFirestore(doc))
+          .where((professional) => CountryAccessQuery.documentMatchesAccess(
+                admin: _currentAdmin,
+                country: professional.countryValue,
+              ))
+          .toList();
+      allHealthProfessionals.assignAll(items);
+      _updateCountryCounts();
+      isLoadingStats.value = false;
+      if (isSearchActive.value) filterHealthProfessionals();
+    }
+
+    if (_isSuperAdmin) {
+      _professionalsSubscription =
+          FirebaseReference.healthProfessionals.snapshots().listen((snapshot) {
+        if (generation != _scopeGeneration || isClosed) return;
+        superAdminSnapshots
+          ..clear()
+          ..addEntries(snapshot.docs.map((doc) => MapEntry(doc.id, doc)));
+        publish();
+      }, onError: (error) {
+        if (generation != _scopeGeneration || isClosed) return;
         isLoadingStats.value = false;
         FirebaseError.handle(error);
-      },
+      });
+      return;
+    }
+
+    final queries = CountryAccessQuery.buildCountryQueries(
+      collection: FirebaseReference.healthProfessionals,
+      countries: _currentAdmin!.accessibleCountries,
     );
+    for (final query in queries) {
+      final chunkSnapshot =
+          <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
+      chunkSnapshots.add(chunkSnapshot);
+      final subscription = query.snapshots().listen((snapshot) {
+        if (generation != _scopeGeneration || isClosed) return;
+        chunkSnapshot
+          ..clear()
+          ..addEntries(snapshot.docs.map((doc) => MapEntry(doc.id, doc)));
+        publish();
+      }, onError: (error) {
+        if (generation != _scopeGeneration || isClosed) return;
+        isLoadingStats.value = false;
+        FirebaseError.handle(error);
+      });
+      _professionalsSubscriptions.add(subscription);
+    }
   }
 
   void setSelectedCountry(String? country) {
-    selectedCountry.value = country;
+    if (country != null &&
+        !_isSuperAdmin &&
+        _currentAdmin != null &&
+        !_currentAdmin!.accessibleCountries.any(
+          (accessible) => AdminModel.countryMatches(accessible, country),
+        )) {
+      selectedCountry.value = null;
+    } else {
+      selectedCountry.value = country;
+    }
     filterHealthProfessionals();
   }
 
@@ -135,7 +243,10 @@ class HealthProfessionalController extends GetxController {
           professional.professional.toLowerCase().contains(searchQuery);
 
       final matchesCountry = countryQuery.isEmpty ||
-          professional.countryValue.trim().toLowerCase() == countryQuery;
+          AdminModel.countryMatches(
+            professional.countryValue,
+            selectedCountry.value,
+          );
 
       final matchesStatus = statusFilter == 'All' ||
           (statusFilter == 'Approved' && professional.approved) ||

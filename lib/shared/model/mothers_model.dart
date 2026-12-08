@@ -4,6 +4,7 @@ class MothersModel {
   final String address;
   final String cityValue;
   final String countryValue;
+  final DateTime? createdAt;
   final String dateOfBirth;
   final String email;
   final String fullName;
@@ -19,6 +20,7 @@ class MothersModel {
     required this.address,
     required this.cityValue,
     required this.countryValue,
+    this.createdAt,
     required this.dateOfBirth,
     required this.email,
     required this.fullName,
@@ -31,16 +33,33 @@ class MothersModel {
     required this.villageTown,
   });
 
+  static String _countryValue(dynamic countryValue, dynamic country) {
+    final primary = countryValue?.toString().trim() ?? '';
+    if (primary.isNotEmpty) return primary;
+    return country?.toString().trim() ?? '';
+  }
+
   // Convert Firestore document to Model
   factory MothersModel.fromFirestore(
-      DocumentSnapshot<Map<String, dynamic>> doc,
-      ) {
+    DocumentSnapshot<Map<String, dynamic>> doc,
+  ) {
     final data = doc.data() ?? {};
 
     return MothersModel(
       address: data['address'] ?? '',
       cityValue: data['cityValue'] ?? '',
-      countryValue: data['countryValue'] ?? '',
+      countryValue: _countryValue(data['countryValue'], data['country']),
+      createdAt: data['createdAt'] is Timestamp
+          ? (data['createdAt'] as Timestamp).toDate()
+          : data['createdAt'] is DateTime
+              ? data['createdAt'] as DateTime
+              : data['createdAt'] is String
+                  ? DateTime.tryParse(data['createdAt'] as String)
+                  : data['createdAt'] is int
+                      ? DateTime.fromMillisecondsSinceEpoch(
+                          data['createdAt'] as int,
+                        )
+                      : null,
       dateOfBirth: data['dateOfBirth'] ?? '',
       email: data['email'] ?? '',
       fullName: data['full name'] ?? '',
@@ -60,6 +79,7 @@ class MothersModel {
       'address': address,
       'cityValue': cityValue,
       'countryValue': countryValue,
+      'createdAt': createdAt != null ? Timestamp.fromDate(createdAt!) : null,
       'dateOfBirth': dateOfBirth,
       'email': email,
       'full name': fullName,
@@ -75,13 +95,24 @@ class MothersModel {
 
   // Convert JSON to Model
   factory MothersModel.fromJson(
-      Map<String, dynamic> json, {
-        String? id,
-      }) {
+    Map<String, dynamic> json, {
+    String? id,
+  }) {
     return MothersModel(
       address: json['address'] ?? '',
       cityValue: json['cityValue'] ?? '',
-      countryValue: json['countryValue'] ?? '',
+      countryValue: _countryValue(json['countryValue'], json['country']),
+      createdAt: json['createdAt'] is Timestamp
+          ? (json['createdAt'] as Timestamp).toDate()
+          : json['createdAt'] is DateTime
+              ? json['createdAt'] as DateTime
+              : json['createdAt'] is String
+                  ? DateTime.tryParse(json['createdAt'] as String)
+                  : json['createdAt'] is int
+                      ? DateTime.fromMillisecondsSinceEpoch(
+                          json['createdAt'] as int,
+                        )
+                      : null,
       dateOfBirth: json['dateOfBirth'] ?? '',
       email: json['email'] ?? '',
       fullName: json['full name'] ?? '',

@@ -35,6 +35,12 @@ class HealthProfessionalsModel {
     required this.villageTown,
   });
 
+  static String _countryValue(dynamic countryValue, dynamic country) {
+    final primary = countryValue?.toString().trim() ?? '';
+    if (primary.isNotEmpty) return primary;
+    return country?.toString().trim() ?? '';
+  }
+
   HealthProfessionalsModel copyWith({
     bool? approved,
     String? cityValue,
@@ -80,8 +86,18 @@ class HealthProfessionalsModel {
     return HealthProfessionalsModel(
       approved: data['approved'] ?? false,
       cityValue: data['cityValue'] ?? '',
-      countryValue: data['countryValue'] ?? '',
-      createdAt: (data['createdAt'] as Timestamp?)?.toDate(),
+      countryValue: _countryValue(data['countryValue'], data['country']),
+      createdAt: data['createdAt'] is Timestamp
+          ? (data['createdAt'] as Timestamp).toDate()
+          : data['createdAt'] is DateTime
+              ? data['createdAt'] as DateTime
+              : data['createdAt'] is String
+                  ? DateTime.tryParse(data['createdAt'] as String)
+                  : data['createdAt'] is int
+                      ? DateTime.fromMillisecondsSinceEpoch(
+                          data['createdAt'] as int,
+                        )
+                      : null,
       email: data['email'] ?? '',
       fullName: data['fullName'] ?? '',
       healthFacility: data['healthFacility'] ?? '',
@@ -125,12 +141,18 @@ class HealthProfessionalsModel {
     return HealthProfessionalsModel(
       approved: json['approved'] ?? false,
       cityValue: json['cityValue'] ?? '',
-      countryValue: json['countryValue'] ?? '',
+      countryValue: _countryValue(json['countryValue'], json['country']),
       createdAt: json['createdAt'] is Timestamp
           ? (json['createdAt'] as Timestamp).toDate()
           : json['createdAt'] is DateTime
-              ? json['createdAt']
-              : null,
+              ? json['createdAt'] as DateTime
+              : json['createdAt'] is String
+                  ? DateTime.tryParse(json['createdAt'] as String)
+                  : json['createdAt'] is int
+                      ? DateTime.fromMillisecondsSinceEpoch(
+                          json['createdAt'] as int,
+                        )
+                      : null,
       email: json['email'] ?? '',
       fullName: json['fullName'] ?? '',
       healthFacility: json['healthFacility'] ?? '',

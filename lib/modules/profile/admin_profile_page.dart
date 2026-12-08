@@ -11,7 +11,6 @@ import '../../shared/utils/validator.dart';
 import '../../shared/widgets/app_customized_bg.dart';
 import '../../shared/widgets/app_text.dart';
 import '../../shared/widgets/app_text_field.dart';
-import '../../shared/widgets/country_selection_widget.dart';
 import '../../shared/widgets/custom_app_button.dart';
 import '../../shared/widgets/custom_circle_avatar_widget.dart';
 import '../../shared/widgets/custom_circular_progress_indicator.dart';
@@ -247,7 +246,9 @@ class AdminProfilePage extends GetView<AdminProfileController> {
                                             : TextAlign.center,
                                       ),
                                       if (admin?.country != null &&
-                                          admin!.country!.trim().isNotEmpty) ...[
+                                          admin!.country!
+                                              .trim()
+                                              .isNotEmpty) ...[
                                         const SizedBox(height: 6),
                                         Row(
                                           mainAxisSize: MainAxisSize.min,
@@ -376,12 +377,53 @@ class AdminProfilePage extends GetView<AdminProfileController> {
 
                               const SizedBox(height: 16),
 
-                              // Country Input
-                              CountrySelectionWidget(
-                                controller: controller.countryController,
-                                fieldTitle: "Country / Nationality",
-                                validator: (val) => ValidationUtil.validateName(
-                                    val ?? '', "Country"),
+                              // Registration country is immutable.
+                              const AppText(
+                                text: "REGISTRATION COUNTRY",
+                                size: 11,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textSecondary,
+                              ),
+                              const SizedBox(height: 6),
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 13,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.surface,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: AppColors.border),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.public_rounded,
+                                      size: 16,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: AppText(
+                                        text: (admin?.country
+                                                    ?.trim()
+                                                    .isNotEmpty ??
+                                                false)
+                                            ? admin!.country!.trim()
+                                            : "Not specified",
+                                        size: 13,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                    const AppText(
+                                      text: "Read-only",
+                                      size: 11,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ],
+                                ),
                               ),
 
                               const SizedBox(height: 28),

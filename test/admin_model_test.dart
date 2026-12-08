@@ -65,7 +65,18 @@ void main() {
     expect(admin.id, 'firestore-document-id');
   });
 
-  test('fcmToken and country fields are properly mapped, serialized, and copied', () {
+  test('super admin role variants deserialize as Super Admin', () {
+    expect(
+      AccountType.fromValue('Super Admin'),
+      AccountType.superAdmin,
+    );
+    expect(
+      AccountType.fromValue(' superadmin '),
+      AccountType.superAdmin,
+    );
+  });
+
+  test('country fields are properly mapped, serialized, and copied', () {
     const admin = AdminModel(
       id: 'admin-id',
       username: 'Admin',
@@ -73,22 +84,134 @@ void main() {
       country: 'Nigeria',
     );
 
-    // expect(admin.fcmToken, 'test_token_123');
     expect(admin.country, 'Nigeria');
 
     final map = admin.toMap();
-    expect(map['fcmToken'], 'test_token_123');
     expect(map['country'], 'Nigeria');
 
     final restored = AdminModel.fromMap(map);
-    // expect(restored.fcmToken, 'test_token_123');
     expect(restored.country, 'Nigeria');
 
     final copied = admin.copyWith(
-      fcmToken: 'new_token_456',
       country: 'Ghana',
     );
-    // expect(copied.fcmToken, 'new_token_456');
     expect(copied.country, 'Ghana');
+  });
+
+  test('legacy singular country aliases are accepted and resolved', () {
+    final admin = AdminModel.fromMap({
+      'assignedCountry': [' 🇳🇬 Nigeria ', 'Ghana', 'nigeria', '', null],
+      'defaultCountry': 'Kenya',
+    }, id: 'alias-admin');
+
+    expect(admin.assignedCountry, ['🇳🇬 Nigeria', 'Ghana']);
+    expect(admin.defaultCountry, 'Kenya');
+    expect(
+      admin.accessibleCountries,
+      ['🇳🇬 Nigeria', 'Ghana'],
+    );
+  });
+
+  group('AdminModel country access', () {
+    test('existing admins without assignments fall back to country', () {
+      const admin = AdminModel(
+        id: 'admin-id',
+        username: 'Admin',
+        email: 'admin@example.com',
+        accountType: AccountType.admin,
+        country: 'Nigeria',
+      );
+
+      expect(admin.accessibleCountries, ['Nigeria']);
+    });
+
+    test('explicit assignments override the registration country', () {
+      const admin = AdminModel(
+        id: 'admin-id',
+        username: 'Admin',
+        email: 'admin@example.com',
+        accountType: AccountType.admin,
+        country: 'Nigeria',
+        assignedCountries: ['Ghana', 'Kenya'],
+      );
+
+      expect(admin.accessibleCountries, ['Ghana', 'Kenya']);
+    });
+
+    test('missing country and assignments provide no country access', () {
+      const admin = AdminModel(
+        id: 'admin-id',
+        username: 'Admin',
+        email: 'admin@example.com',
+        accountType: AccountType.admin,
+      );
+
+      expect(admin.accessibleCountries, isEmpty);
+    });
+
+    test('super admins have unrestricted country access', () {
+      const admin = AdminModel(
+        id: 'super-admin-id',
+        username: 'Super Admin',
+        email: 'super@example.com',
+        accountType: AccountType.superAdmin,
+        country: 'Nigeria',
+      );
+
+      expect(admin.accessibleCountries, isEmpty);
+    });
+
+    test('fromMap defaults missing or malformed assignments to an empty list',
+        () {
+      final missing = AdminModel.fromMap({
+        'username': 'Admin',
+        'email': 'admin@example.com',
+      }, id: 'missing');
+      final malformed = AdminModel.fromMap({
+        'username': 'Admin',
+        'email': 'admin@example.com',
+        'assignedCountries': 'Nigeria',
+      }, id: 'malformed');
+
+      expect(missing.assignedCountries, isEmpty);
+      expect(malformed.assignedCountries, isEmpty);
+    });
+
+    test('fromMap and toMap preserve existing country and assignments', () {
+      final admin = AdminModel.fromMap({
+        'id': 'admin-id',
+        'username': 'Admin',
+        'email': 'admin@example.com',
+        'country': 'Nigeria',
+        'assignedCountries': ['Nigeria', 'Ghana', 'nigeria', '', null],
+      });
+
+      expect(admin.country, 'Nigeria');
+      expect(admin.assignedCountries, ['Nigeria', 'Ghana']);
+      expect(admin.toMap()['assignedCountries'], ['Nigeria', 'Ghana']);
+    });
+
+    test('copyWith can clear assignments without clearing country', () {
+      const admin = AdminModel(
+        id: 'admin-id',
+        username: 'Admin',
+        email: 'admin@example.com',
+        country: 'Nigeria',
+        assignedCountries: ['Ghana', 'Kenya'],
+      );
+
+      final cleared = admin.copyWith(assignedCountries: []);
+
+      expect(cleared.assignedCountries, isEmpty);
+      expect(cleared.country, 'Nigeria');
+      expect(cleared.accessibleCountries, ['Nigeria']);
+    });
+
+    test('country matching ignores casing and embedded flags', () {
+      expect(
+        AdminModel.countryMatches('🇳🇬 Nigeria', 'nigeria'),
+        isTrue,
+      );
+    });
   });
 }

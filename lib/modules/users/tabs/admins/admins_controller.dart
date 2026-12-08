@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:get/get.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:jambomama_nigeria_admin_portal/core/firebase/firebase_reference.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/model/admin_model.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/utils/firebase_error.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/utils/toast.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/utils/country_access_query.dart';
 import 'package:material_ui/material_ui.dart';
 
 class AdminsController extends GetxController {
@@ -24,9 +26,15 @@ class AdminsController extends GetxController {
   final draftAccountType = AccountType.admin.obs;
   final draftIsApproved = false.obs;
   final selectedTabs = <AdminTab>[].obs;
+  final draftAssignedCountries = <String>[].obs;
 
   late final TextEditingController searchController;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _adminsSubscription;
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>?
+      _currentAdminSubscription;
+  final _adminCountrySubscriptions =
+      <StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>[];
+  AdminModel? _currentAdmin;
   String? _currentAdminId;
   Map<String, int> _cachedCountryCounts = {};
   int _countryCountsAdminLength = -1;
@@ -51,7 +59,7 @@ class AdminsController extends GetxController {
     for (final admin in admins) {
       final country = admin.country?.trim() ?? '';
       if (country.isNotEmpty) {
-        final countryKey = country.toLowerCase();
+        final countryKey = AdminModel.normalizeCountryName(country);
         countryNames.putIfAbsent(countryKey, () => country);
         counts[countryKey] = (counts[countryKey] ?? 0) + 1;
       }
@@ -88,14 +96,23 @@ class AdminsController extends GetxController {
           (roleFilter == 'Admin' && !admin.isSuperAdmin);
 
       final matchesCountry = countryFilter.isEmpty ||
-          admin.country?.trim().toLowerCase() == countryFilter;
+          AdminModel.countryMatches(admin.country, selectedCountry.value);
 
       return matchesQuery && matchesStatus && matchesRole && matchesCountry;
     }).toList();
   }
 
   void setSelectedCountry(String? country) {
-    selectedCountry.value = country;
+    if (country != null &&
+        _currentAdmin != null &&
+        !_currentAdmin!.isSuperAdmin &&
+        !_currentAdmin!.accessibleCountries.any(
+          (accessible) => AdminModel.countryMatches(accessible, country),
+        )) {
+      selectedCountry.value = null;
+    } else {
+      selectedCountry.value = country;
+    }
     searchAdmins(searchQuery.value);
   }
 
@@ -143,38 +160,112 @@ class AdminsController extends GetxController {
               id: currentAdminSnapshot.id,
             );
 
-      if (currentAdmin == null ||
-          !currentAdmin.isSuperAdmin ||
-          !currentAdmin.isApproved) {
+      if (currentAdmin == null || !currentAdmin.isApproved) {
         return;
       }
 
-      canManageAdmins.value = true;
-      _adminsSubscription = FirebaseReference.admins.snapshots().listen(
+      _currentAdmin = currentAdmin;
+      canManageAdmins.value = currentAdmin.isSuperAdmin;
+
+      await _currentAdminSubscription?.cancel();
+      _currentAdminSubscription =
+          FirebaseReference.admins.doc(currentUser.uid).snapshots().listen(
         (snapshot) {
-          final loadedAdmins = snapshot.docs
-              .map(
-                (document) => AdminModel.fromMap(
-                  document.data(),
-                  id: document.id,
-                ),
-              )
-              .toList()
-            ..sort(
-              (first, second) => first.username
-                  .toLowerCase()
-                  .compareTo(second.username.toLowerCase()),
-            );
-          admins.assignAll(loadedAdmins);
-          _updateCountryCounts();
-          isLoading.value = false;
-          loadError.value = null;
+          final data = snapshot.data();
+          if (data == null) return;
+          final updated = AdminModel.fromMap(data, id: snapshot.id);
+          final assignmentsChanged = updated.assignedCountries.join('|') !=
+              _currentAdmin?.assignedCountries.join('|');
+          final countryChanged = updated.country != _currentAdmin?.country;
+          final approvalChanged =
+              updated.isApproved != _currentAdmin?.isApproved;
+          if (assignmentsChanged || countryChanged || approvalChanged) {
+            unawaited(loadAdmins());
+          }
         },
         onError: (Object error) {
           loadError.value = FirebaseError.handle(error);
           isLoading.value = false;
         },
       );
+
+      for (final subscription in _adminCountrySubscriptions) {
+        subscription.cancel();
+      }
+      _adminCountrySubscriptions.clear();
+
+      void publish(List<QueryDocumentSnapshot<Map<String, dynamic>>> docs) {
+        final loadedAdmins = docs
+            .map(
+          (document) => AdminModel.fromMap(
+            document.data(),
+            id: document.id,
+          ),
+        )
+            .where((admin) {
+          if (admin.isSuperAdmin) return currentAdmin.isSuperAdmin;
+          return CountryAccessQuery.documentMatchesAccess(
+            admin: currentAdmin,
+            country: admin.country,
+          );
+        }).toList()
+          ..sort(
+            (first, second) => first.username
+                .toLowerCase()
+                .compareTo(second.username.toLowerCase()),
+          );
+        admins.assignAll(loadedAdmins);
+        _updateCountryCounts();
+        isLoading.value = false;
+        loadError.value = null;
+      }
+
+      if (currentAdmin.isSuperAdmin) {
+        _adminsSubscription =
+            FirebaseReference.admins.snapshots().listen((snapshot) {
+          publish(snapshot.docs);
+        }, onError: (Object error) {
+          loadError.value = FirebaseError.handle(error);
+          isLoading.value = false;
+        });
+      } else {
+        final chunks = CountryAccessQuery.buildWhereInChunks(
+          currentAdmin.accessibleCountries,
+        );
+        if (chunks.isEmpty) {
+          publish([]);
+        } else {
+          final subscriptionSnapshots =
+              <Map<String, QueryDocumentSnapshot<Map<String, dynamic>>>>[];
+          for (final chunk in chunks) {
+            for (final field in ['country', 'countryValue']) {
+              final subscriptionSnapshot =
+                  <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
+              subscriptionSnapshots.add(subscriptionSnapshot);
+              final subscription = FirebaseReference.admins
+                  .where(field, whereIn: chunk)
+                  .snapshots()
+                  .listen((snapshot) {
+                subscriptionSnapshot
+                  ..clear()
+                  ..addEntries(
+                    snapshot.docs.map((doc) => MapEntry(doc.id, doc)),
+                  );
+                final merged =
+                    <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
+                for (final map in subscriptionSnapshots) {
+                  merged.addAll(map);
+                }
+                publish(merged.values.toList());
+              }, onError: (Object error) {
+                loadError.value = FirebaseError.handle(error);
+                isLoading.value = false;
+              });
+              _adminCountrySubscriptions.add(subscription);
+            }
+          }
+        }
+      }
       listeningForAdmins = true;
     } catch (error) {
       loadError.value = FirebaseError.handle(error);
@@ -229,6 +320,7 @@ class AdminsController extends GetxController {
     draftAccountType.value = admin.accountType;
     draftIsApproved.value = admin.isApproved;
     selectedTabs.assignAll(admin.accessibleTabs);
+    draftAssignedCountries.assignAll(admin.assignedCountries);
   }
 
   void setDraftApproval(bool approved) {
@@ -241,6 +333,9 @@ class AdminsController extends GetxController {
 
   void setDraftAccountType(AccountType accountType) {
     draftAccountType.value = accountType;
+    if (accountType == AccountType.superAdmin) {
+      draftAssignedCountries.clear();
+    }
   }
 
   void setTabAccess(AdminTab tab, bool hasAccess) {
@@ -249,6 +344,25 @@ class AdminsController extends GetxController {
     } else if (!hasAccess) {
       selectedTabs.remove(tab);
     }
+  }
+
+  void setCountryAssignment(String country, bool hasAccess) {
+    if (hasAccess) {
+      final alreadyAssigned = draftAssignedCountries.any(
+        (assigned) => AdminModel.countryMatches(assigned, country),
+      );
+      if (!alreadyAssigned) {
+        draftAssignedCountries.add(country);
+      }
+    } else {
+      draftAssignedCountries.removeWhere(
+        (assigned) => AdminModel.countryMatches(assigned, country),
+      );
+    }
+  }
+
+  void clearCountryAssignments() {
+    draftAssignedCountries.clear();
   }
 
   Future<bool> saveAdminAccess(AdminModel admin) async {
@@ -279,13 +393,27 @@ class AdminsController extends GetxController {
           ? <AdminTab>[]
           : selectedTabs.toSet().toList();
 
-      await FirebaseReference.admins.doc(admin.id).update({
+      final updateData = <String, dynamic>{
         'accountType': accountType.toValue(),
         'accessibleTabs': accessibleTabs.map((tab) => tab.toValue()).toList(),
         'isApproved': draftIsApproved.value,
         'approvedBySuperAdminId': draftIsApproved.value ? currentAdminId : '',
         'updatedAt': DateTime.now().toIso8601String(),
-      });
+      };
+      if (accountType == AccountType.superAdmin) {
+        updateData['assignedCountries'] = <String>[];
+      }
+
+      await FirebaseReference.admins.doc(admin.id).update(updateData);
+
+      if (accountType == AccountType.admin) {
+        await FirebaseFunctions.instanceFor(region: 'us-central1')
+            .httpsCallable('manageAdminCountryAssignments')
+            .call(<String, dynamic>{
+          'targetAdminId': admin.id,
+          'assignedCountries': draftAssignedCountries.toSet().toList(),
+        });
+      }
 
       AppToast.success(
         draftIsApproved.value
@@ -304,6 +432,11 @@ class AdminsController extends GetxController {
   @override
   void onClose() {
     _adminsSubscription?.cancel();
+    _currentAdminSubscription?.cancel();
+    for (final subscription in _adminCountrySubscriptions) {
+      subscription.cancel();
+    }
+    _adminCountrySubscriptions.clear();
     searchController.dispose();
     super.onClose();
   }

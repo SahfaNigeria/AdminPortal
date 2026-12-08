@@ -1,8 +1,5 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_pagination/firebase_pagination.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
-import 'package:jambomama_nigeria_admin_portal/core/firebase/firebase_reference.dart';
 import 'package:jambomama_nigeria_admin_portal/core/theme/colors.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/model/mothers_model.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/app_text.dart';
@@ -10,7 +7,6 @@ import 'package:jambomama_nigeria_admin_portal/shared/widgets/country_filter_but
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/country_count_filter_chips.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_app_button.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_circular_progress_indicator.dart';
-import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_initial_loader_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_search_text_field.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/responsive_arrangement_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/statistics_card_widget.dart';
@@ -198,38 +194,18 @@ class MothersTab extends GetView<MothersController> {
               );
             }
 
-            if (controller.isSearchActive.value) {
-              if (controller.filteredMothers.isEmpty) {
-                return const Center(
-                  child: AppText(text: "No mothers found.", size: 18),
-                );
-              }
-              return ListView.builder(
-                itemCount: controller.filteredMothers.length,
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                itemBuilder: (context, index) =>
-                    _buildMother(controller.filteredMothers[index]),
+            final mothers = controller.isSearchActive.value
+                ? controller.filteredMothers
+                : controller.allMothers;
+            if (mothers.isEmpty) {
+              return const Center(
+                child: AppText(text: "No mothers found.", size: 18),
               );
             }
-
-            return FirestorePagination(
-              key: const ValueKey("mothers-pagination"),
-              bottomLoader: CustomCircularProgressIndicator(
-                height: 20,
-                color: AppColors.primary,
-                width: 20,
-              ),
-              query: FirebaseReference.mothers.orderBy(FieldPath.documentId),
-              limit: 20,
-              initialLoader: const CustomInitialLoaderWidget(),
-              onEmpty: const Center(
-                child: AppText(text: "No mothers found.", size: 26),
-              ),
-              itemBuilder: (context, documents, index) {
-                final document = documents[index]
-                    as QueryDocumentSnapshot<Map<String, dynamic>>;
-                return _buildMother(MothersModel.fromFirestore(document));
-              },
+            return ListView.builder(
+              itemCount: mothers.length,
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              itemBuilder: (context, index) => _buildMother(mothers[index]),
             );
           }),
         ),

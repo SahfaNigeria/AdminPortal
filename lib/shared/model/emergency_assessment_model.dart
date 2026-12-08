@@ -5,6 +5,7 @@ class EmergencyAssessmentModel {
   final String? userId;
   final String? patientName;
   final String? providerId;
+  final String? countryValue;
   final String? status;
   final bool? isEmergency;
   final DateTime? timestamp;
@@ -36,6 +37,7 @@ class EmergencyAssessmentModel {
     this.userId,
     this.patientName,
     this.providerId,
+    this.countryValue,
     this.status,
     this.isEmergency,
     this.timestamp,
@@ -65,7 +67,15 @@ class EmergencyAssessmentModel {
 
   DateTime? get createdAt => timestamp;
 
-  factory EmergencyAssessmentModel.fromJson(Map<String, dynamic> json, String id) {
+  static String? _countryValue(dynamic countryValue, dynamic country) {
+    final primary = countryValue?.toString().trim() ?? '';
+    if (primary.isNotEmpty) return primary;
+    final fallback = country?.toString().trim() ?? '';
+    return fallback.isEmpty ? null : fallback;
+  }
+
+  factory EmergencyAssessmentModel.fromJson(
+      Map<String, dynamic> json, String id) {
     DateTime? parseDate(dynamic value) {
       if (value is Timestamp) return value.toDate();
       if (value is DateTime) return value;
@@ -86,6 +96,7 @@ class EmergencyAssessmentModel {
       userId: json['userId'] as String?,
       patientName: json['patientName'] as String?,
       providerId: json['providerId'] as String?,
+      countryValue: _countryValue(json['countryValue'], json['country']),
       status: json['status'] as String?,
       isEmergency: json['isEmergency'] as bool?,
       timestamp: parseDate(json['timestamp'] ?? json['createdAt']),
@@ -125,6 +136,7 @@ class EmergencyAssessmentModel {
       'userId': userId,
       'patientName': patientName,
       'providerId': providerId,
+      'countryValue': countryValue,
       'status': status,
       'isEmergency': isEmergency,
       'timestamp': timestamp != null ? Timestamp.fromDate(timestamp!) : null,

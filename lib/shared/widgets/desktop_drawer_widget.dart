@@ -3,14 +3,12 @@ import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jambomama_nigeria_admin_portal/modules/profile/access/admin_access_controller.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/model/admin_model.dart';
-import 'package:jambomama_nigeria_admin_portal/shared/utils/app_helpers.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_single_child_scroll_view.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/routes/route_helper.dart';
 import '../../core/theme/colors.dart';
-import '../../core/firebase/firebase_reference.dart';
-import '../../core/services/notification/firebase_notification_service.dart';
+import '../../core/services/auth_session_logout_service.dart';
 import 'admin_identity_widget.dart';
 import 'app_text.dart';
 import 'custom_list_tile.dart';
@@ -156,13 +154,7 @@ class DesktopDraweWidget extends StatelessWidget {
                 activeColor: AppColors.primary,
                 inactiveColor: AppColors.primary,
                 onTap: () async {
-                  final uid = FirebaseReference.firebaseAuth.currentUser?.uid;
-                  if (uid != null) {
-                    await FirebaseNotificationService.removeCurrentInstallation(
-                        uid);
-                  }
-                  await FirebaseReference.firebaseAuth.signOut();
-                  await AppHelpers.clearStorage();
+                  await AuthSessionLogoutService.signOutAndClearSession();
                   context.goNamed(RouteHelpers.adminLogin);
                 },
               ),

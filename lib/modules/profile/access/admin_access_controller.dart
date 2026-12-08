@@ -13,12 +13,28 @@ class AdminAccessController extends GetxController {
       _adminSubscription;
   String? _adminId;
 
+  Future<void> _clearAdminSubscription() async {
+    await _adminSubscription?.cancel();
+    _adminSubscription = null;
+    _adminId = null;
+  }
+
   Future<AdminModel?> refreshCurrentAdmin() async {
-    final user = FirebaseReference.firebaseAuth.currentUser;
+    var user = FirebaseReference.firebaseAuth.currentUser;
     if (user == null) {
-      await _adminSubscription?.cancel();
-      _adminSubscription = null;
-      _adminId = null;
+      try {
+        user = await FirebaseReference.firebaseAuth
+            .authStateChanges()
+            .first
+            .timeout(const Duration(seconds: 10));
+      } on TimeoutException {
+        await _clearAdminSubscription();
+        admin.value = null;
+        return null;
+      }
+    }
+    if (user == null) {
+      await _clearAdminSubscription();
       admin.value = null;
       return null;
     }
@@ -61,8 +77,7 @@ class AdminAccessController extends GetxController {
   AdminTab? tabForLocation(String location) {
     if (location == '/admin/analytics') return AdminTab.analytics;
     if (location == '/admin/users') return AdminTab.users;
-    if (location == '/admin/hospitals' ||
-        location == '/admin/add-hospital') {
+    if (location == '/admin/hospitals' || location == '/admin/add-hospital') {
       return AdminTab.hospital;
     }
     if (location == '/admin/emergencies') return AdminTab.approval;
@@ -90,8 +105,7 @@ class AdminAccessController extends GetxController {
 
   bool hasTabAccess(AdminTab tab) => admin.value?.hasTabAccess(tab) ?? false;
 
-  bool get hasAnyTabAccess =>
-      AdminTab.values.any((tab) => hasTabAccess(tab));
+  bool get hasAnyTabAccess => AdminTab.values.any((tab) => hasTabAccess(tab));
 
   Future<void> clearCurrentAdmin() async {
     await _adminSubscription?.cancel();

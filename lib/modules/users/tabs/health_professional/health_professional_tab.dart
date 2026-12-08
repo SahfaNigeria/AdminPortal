@@ -1,8 +1,5 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_pagination/firebase_pagination.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
-import 'package:jambomama_nigeria_admin_portal/core/firebase/firebase_reference.dart';
 import 'package:jambomama_nigeria_admin_portal/core/theme/colors.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/model/health_professionals.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/app_text.dart';
@@ -10,7 +7,6 @@ import 'package:jambomama_nigeria_admin_portal/shared/widgets/country_filter_but
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/country_count_filter_chips.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_app_button.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_circular_progress_indicator.dart';
-import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_initial_loader_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_search_text_field.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/responsive_arrangement_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/statistics_card_widget.dart';
@@ -200,46 +196,22 @@ class HealthProfessionalTab extends GetView<HealthProfessionalController> {
               );
             }
 
-            if (controller.isSearchActive.value) {
-              if (controller.filteredHealthProfessionals.isEmpty) {
-                return const Center(
-                  child:
-                      AppText(text: "No health professionals found.", size: 18),
-                );
-              }
-              return ListView.builder(
-                itemCount: controller.filteredHealthProfessionals.length,
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                itemBuilder: (context, index) => _buildProfessional(
-                  controller.filteredHealthProfessionals[index],
+            final professionals = controller.isSearchActive.value
+                ? controller.filteredHealthProfessionals
+                : controller.allHealthProfessionals;
+            if (professionals.isEmpty) {
+              return const Center(
+                child: AppText(
+                  text: "No health professionals found.",
+                  size: 18,
                 ),
               );
             }
-
-            return FirestorePagination(
-              key: const ValueKey("health-professionals-pagination"),
-              bottomLoader: CustomCircularProgressIndicator(
-                height: 20,
-                color: AppColors.primary,
-                width: 20,
-              ),
-              query: FirebaseReference.healthProfessionals
-                  .orderBy(FieldPath.documentId),
-              limit: 20,
-              initialLoader: CustomInitialLoaderWidget(),
-              onEmpty: Center(
-                child: AppText(
-                  text: "No health professionals found.",
-                  size: 26,
-                ),
-              ),
-              itemBuilder: (context, documents, index) {
-                final document = documents[index]
-                    as QueryDocumentSnapshot<Map<String, dynamic>>;
-                return _buildProfessional(
-                  HealthProfessionalsModel.fromFirestore(document),
-                );
-              },
+            return ListView.builder(
+              itemCount: professionals.length,
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              itemBuilder: (context, index) =>
+                  _buildProfessional(professionals[index]),
             );
           }),
         ),

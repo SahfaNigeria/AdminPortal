@@ -1,16 +1,13 @@
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jambomama_nigeria_admin_portal/core/routes/route_helper.dart';
 import 'package:jambomama_nigeria_admin_portal/core/theme/colors.dart';
 import 'package:jambomama_nigeria_admin_portal/modules/profile/access/admin_access_controller.dart';
-import 'package:jambomama_nigeria_admin_portal/shared/constants/app_constants.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/utils/firebase_error.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/firebase/firebase_reference.dart';
-import '../../core/services/notification/firebase_notification_service.dart';
+import '../../core/services/auth_session_logout_service.dart';
 import '../../shared/widgets/custom_scaffold.dart';
 
 class PendingApprovalPage extends GetView<AdminAccessController> {
@@ -181,15 +178,7 @@ class PendingApprovalPage extends GetView<AdminAccessController> {
 
   Future<void> _signOut(BuildContext context) async {
     try {
-      final uid = FirebaseReference.firebaseAuth.currentUser?.uid;
-      if (uid != null) {
-        await FirebaseNotificationService.removeCurrentInstallation(uid);
-      }
-      await FirebaseReference.firebaseAuth.signOut();
-      await const FlutterSecureStorage().delete(
-        key: AppConstants.adminIdKey,
-      );
-      await controller.clearCurrentAdmin();
+      await AuthSessionLogoutService.signOutAndClearSession();
       if (context.mounted) context.goNamed(RouteHelpers.adminLogin);
     } catch (error) {
       FirebaseError.handle(error);
