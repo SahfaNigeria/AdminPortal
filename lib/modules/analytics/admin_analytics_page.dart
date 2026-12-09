@@ -10,6 +10,7 @@ import '../../shared/widgets/new_users_chart.dart';
 import '../../shared/widgets/responsive_arrangement_widget.dart';
 import '../../shared/widgets/section_title_widget.dart';
 import '../../shared/widgets/statistics_card_widget.dart';
+import '../../shared/widgets/skeleton_loading_widgets.dart';
 
 class AdminAnalyticsPage extends GetView<AdminAnalyticsController> {
   const AdminAnalyticsPage({Key? key}) : super(key: key);
@@ -21,6 +22,15 @@ class AdminAnalyticsPage extends GetView<AdminAnalyticsController> {
       children: [
         const SizedBox(height: 30),
         Obx(() {
+          final isLoading = controller.mothers.isEmpty &&
+              controller.healthProfessionals.isEmpty &&
+              controller.admins.isEmpty &&
+              controller.hospitals.isEmpty &&
+              controller.emergencyAssessments.isEmpty &&
+              controller.isCountryDataLoading.value;
+          if (isLoading) {
+            return const DashboardSkeleton(cardCount: 5);
+          }
           return DashboardContainerWidget(
             padding: const EdgeInsets.all(24),
             child: Column(
@@ -38,18 +48,15 @@ class AdminAnalyticsPage extends GetView<AdminAnalyticsController> {
                       subtitle: "Registered mothers",
                       icon: FontAwesomeIcons.personBreastfeeding,
                       accentColor: Color(0xFFEC4899),
-
                       value: controller.mothers.length,
                       trendPercentage: "N/A",
                       isTrendPositive: true,
                     ),
                     StatisticsCardWidget(
                       title: "Total Professionals",
-
                       subtitle: "Health Professionals",
                       icon: FontAwesomeIcons.userNurse,
                       accentColor: Color(0xFF0EA5E9),
-
                       value: controller.healthProfessionals.length,
                       trendPercentage: controller.healthProfessionalsTrend,
                       isTrendPositive: controller.currentHealthProfessionals >=
@@ -60,15 +67,13 @@ class AdminAnalyticsPage extends GetView<AdminAnalyticsController> {
                       subtitle: "Administrators",
                       icon: FontAwesomeIcons.userGroup,
                       accentColor: Color(0xFF10B981),
-
                       value: controller.admins.length,
                       trendPercentage: controller.adminsTrend,
-                      isTrendPositive: controller.currentAdmins >=
-                          controller.previousAdmins,
+                      isTrendPositive:
+                          controller.currentAdmins >= controller.previousAdmins,
                     ),
                     StatisticsCardWidget(
                       title: "Total Hospitals",
-
                       subtitle: "Hospitals",
                       icon: FontAwesomeIcons.hospitalUser,
                       accentColor: AppColors.primary,
@@ -95,17 +100,31 @@ class AdminAnalyticsPage extends GetView<AdminAnalyticsController> {
         }),
         const SizedBox(height: 24),
         Obx(() {
+          final isInitialLoading = controller.mothers.isEmpty &&
+              controller.healthProfessionals.isEmpty &&
+              controller.admins.isEmpty &&
+              controller.hospitals.isEmpty &&
+              controller.emergencyAssessments.isEmpty &&
+              controller.isCountryDataLoading.value;
+          if (isInitialLoading) {
+            return const NewUsersChartSkeleton();
+          }
           return NewUsersChart(
             title: "User Reach & Growth",
             monthlyData: controller.monthlyChartData,
-
             yearlyData: controller.yearlyChartData,
-
             subtitle: "Monthly & yearly tracking of new users reached",
           );
         }),
         const SizedBox(height: 24),
         Obx(() {
+          if (controller.isCountryDataLoading.value &&
+              controller.allUsersCountryData.isEmpty &&
+              controller.mothersCountryData.isEmpty &&
+              controller.healthProfessionalsCountryData.isEmpty &&
+              controller.adminsCountryData.isEmpty) {
+            return const CountryChartSkeleton();
+          }
           return CountryDistributionChart(
             allData: controller.allUsersCountryData,
             mothersData: controller.mothersCountryData,
@@ -118,6 +137,15 @@ class AdminAnalyticsPage extends GetView<AdminAnalyticsController> {
         }),
         const SizedBox(height: 24),
         Obx(() {
+          final isInitialLoading = controller.mothers.isEmpty &&
+              controller.healthProfessionals.isEmpty &&
+              controller.admins.isEmpty &&
+              controller.hospitals.isEmpty &&
+              controller.emergencyAssessments.isEmpty &&
+              controller.isCountryDataLoading.value;
+          if (isInitialLoading) {
+            return const PieChartSkeleton();
+          }
           return CustomPieChartWidget(
             mothersCount: controller.mothers.length.toDouble(),
             healthcareCount: controller.healthProfessionals.length.toDouble(),
@@ -125,7 +153,8 @@ class AdminAnalyticsPage extends GetView<AdminAnalyticsController> {
             hospitalsColor: AppColors.primary,
             hospitalsCount: controller.hospitals.length.toDouble(),
             title: "User Role Distribution",
-            subtitle: "Percentage of mothers, healthcare professionals, and admins on the platform",
+            subtitle:
+                "Percentage of mothers, healthcare professionals, and admins on the platform",
           );
         }),
         const SizedBox(height: 30),

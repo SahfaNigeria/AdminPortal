@@ -11,6 +11,7 @@ import '../../shared/widgets/dash_board_section_widget.dart';
 import '../../shared/widgets/custom_search_text_field.dart';
 import '../../shared/widgets/custom_circular_progress_indicator.dart';
 import '../../shared/widgets/empty_state_widget.dart';
+import '../../shared/widgets/skeleton_loading_widgets.dart';
 import '../../shared/widgets/statistics_card_widget.dart';
 import '../../shared/widgets/copy_to_clipboard_widget.dart';
 import 'emergency_assessments_controller.dart';
@@ -154,13 +155,7 @@ class EmergencyAssessmentPage extends GetView<EmergencyAssessmentsController> {
     if (controller.isLoading.value) {
       return const SizedBox(
         height: 320,
-        child: Center(
-          child: CustomCircularProgressIndicator(
-            color: AppColors.primary,
-            width: 28,
-            height: 28,
-          ),
-        ),
+        child: UserListSkeleton(itemCount: 5),
       );
     }
 

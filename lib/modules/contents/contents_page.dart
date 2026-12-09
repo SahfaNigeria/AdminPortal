@@ -14,6 +14,7 @@ import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_search_text
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/dash_board_section_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/empty_state_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/responsive_arrangement_widget.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/widgets/skeleton_loading_widgets.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/statistics_card_widget.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -353,15 +354,9 @@ class ContentsPage extends GetView<ContentController> {
                   // Main Contents List inside DashBoardSectionWidget
                   Obx(() {
                     if (controller.isLoading.value) {
-                      return const Padding(
-                        padding: EdgeInsets.all(40),
-                        child: Center(
-                          child: CustomCircularProgressIndicator(
-                            height: 36,
-                            width: 36,
-                            color: AppColors.primary,
-                          ),
-                        ),
+                      return const SizedBox(
+                        height: 360,
+                        child: TableSkeleton(rowCount: 7, columnCount: 4),
                       );
                     }
 

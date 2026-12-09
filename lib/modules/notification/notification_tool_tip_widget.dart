@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/colors.dart';
 import '../../shared/widgets/empty_state_widget.dart';
 import '../../shared/widgets/app_text.dart';
-import '../../shared/widgets/custom_circular_progress_indicator.dart';
+import '../../shared/widgets/skeleton_loading_widgets.dart';
 import 'notification_tool_tip_widget_controller.dart';
 
 class NotificationToolTipWidget
@@ -145,16 +145,7 @@ class NotificationToolTipWidget
               child: SingleChildScrollView(
                 child: Obx(() {
                   if (controller.isLoading.value) {
-                    return const SizedBox(
-                      height: 180,
-                      child: Center(
-                        child: CustomCircularProgressIndicator(
-                          height: 24,
-                          width: 24,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    );
+                    return const NotificationSkeleton(itemCount: 5);
                   }
                   if (controller.loadError.value != null) {
                     return SizedBox(

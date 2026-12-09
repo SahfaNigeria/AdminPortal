@@ -6,10 +6,10 @@ import 'package:jambomama_nigeria_admin_portal/shared/widgets/app_text.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/country_filter_button.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/country_count_filter_chips.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_app_button.dart';
-import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_circular_progress_indicator.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_search_text_field.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/empty_state_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/responsive_arrangement_widget.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/widgets/skeleton_loading_widgets.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/statistics_card_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/users_expandable_widget.dart';
 import 'package:material_ui/material_ui.dart';
@@ -186,13 +186,7 @@ class MothersTab extends GetView<MothersController> {
           child: Obx(() {
             if (controller.isLoadingStats.value &&
                 controller.allMothers.isEmpty) {
-              return const Center(
-                child: CustomCircularProgressIndicator(
-                  height: 30,
-                  width: 30,
-                  color: AppColors.primary,
-                ),
-              );
+              return const UserListSkeleton();
             }
 
             final loadError = controller.loadError.value;

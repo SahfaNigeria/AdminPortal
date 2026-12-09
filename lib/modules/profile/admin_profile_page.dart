@@ -13,9 +13,9 @@ import '../../shared/widgets/app_text.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/custom_app_button.dart';
 import '../../shared/widgets/custom_circle_avatar_widget.dart';
-import '../../shared/widgets/custom_circular_progress_indicator.dart';
 import '../../shared/widgets/custom_responsive_builder.dart';
 import '../../shared/widgets/empty_state_widget.dart';
+import '../../shared/widgets/skeleton_loading_widgets.dart';
 import '../../shared/widgets/dashboard_container_widget.dart';
 import 'admin_profile_controller.dart';
 
@@ -30,13 +30,7 @@ class AdminProfilePage extends GetView<AdminProfileController> {
           return Obx(() {
             if (controller.isLoading.value &&
                 controller.adminModel.value == null) {
-              return const Center(
-                child: CustomCircularProgressIndicator(
-                  height: 36,
-                  width: 36,
-                  color: AppColors.primary,
-                ),
-              );
+              return const ProfileSkeleton();
             }
 
             final admin = controller.adminModel.value;
@@ -642,11 +636,13 @@ class AdminProfilePage extends GetView<AdminProfileController> {
                                     ],
                                   ),
                                 )
-                              else if (admin?.assignedCountries.isNotEmpty ?? false)
+                              else if (admin?.assignedCountries.isNotEmpty ??
+                                  false)
                                 Wrap(
                                   spacing: 8,
                                   runSpacing: 8,
-                                  children: admin!.assignedCountries.map((country) {
+                                  children:
+                                      admin!.assignedCountries.map((country) {
                                     return Container(
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 12, vertical: 6),
@@ -679,7 +675,8 @@ class AdminProfilePage extends GetView<AdminProfileController> {
                                     );
                                   }).toList(),
                                 )
-                              else if (admin?.country?.trim().isNotEmpty ?? false)
+                              else if (admin?.country?.trim().isNotEmpty ??
+                                  false)
                                 Container(
                                   width: double.infinity,
                                   padding: const EdgeInsets.all(12),

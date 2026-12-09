@@ -7,7 +7,7 @@ import '../../core/theme/colors.dart';
 import 'app_text.dart';
 import 'dashboard_container_widget.dart';
 import 'empty_state_widget.dart';
-import 'custom_circular_progress_indicator.dart';
+import 'skeleton_loading_widgets.dart';
 
 enum CountryUserCategory { all, mothers, healthProfessionals, admins }
 
@@ -356,12 +356,8 @@ class _CountryDistributionChartState extends State<CountryDistributionChart> {
                 ? const SizedBox(
                     key: ValueKey("country_data_loading"),
                     height: 280,
-                    child: Center(
-                      child: CustomCircularProgressIndicator(
-                        color: AppColors.primary,
-                        height: 28,
-                        width: 28,
-                      ),
+                    child: SkeletonShimmer(
+                      child: Center(child: SkeletonCircle(size: 220)),
                     ),
                   )
                 : widget.loadError != null

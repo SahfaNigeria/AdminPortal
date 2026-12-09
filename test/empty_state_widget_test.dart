@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/country_distribution_chart.dart';
-import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_circular_progress_indicator.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/empty_state_widget.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/widgets/skeleton_loading_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -70,7 +70,7 @@ void main() {
 
     await tester.pumpWidget(chart(isLoading: true));
     expect(find.byType(EmptyStateWidget), findsNothing);
-    expect(find.byType(CustomCircularProgressIndicator), findsOneWidget);
+    expect(find.byType(SkeletonCircle), findsOneWidget);
 
     await tester.pumpWidget(
       chart(
