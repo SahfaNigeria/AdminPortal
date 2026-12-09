@@ -14,7 +14,8 @@ class HospitalPageController extends GetxController {
   final allHospitals = <HospitalModel>[].obs;
   final searchQuery = ''.obs;
   final isSearchLoading = false.obs;
-  final isLoadingStats = false.obs;
+  final isLoadingStats = true.obs;
+  final loadError = RxnString();
   final selectedStatusFilter = 'All'.obs; // 'All', 'Approved', 'Pending'
 
   late TextEditingController searchController;
@@ -101,6 +102,7 @@ class HospitalPageController extends GetxController {
   void _subscribeToHospitals() {
     final generation = ++_scopeGeneration;
     isLoadingStats.value = true;
+    loadError.value = null;
     _hospitalsSubscription?.cancel();
     _hospitalsSubscription = null;
     for (final subscription in _hospitalsCountrySubscriptions) {
@@ -114,6 +116,7 @@ class HospitalPageController extends GetxController {
             _currentAdmin!.accessibleCountries.isEmpty)) {
       allHospitals.clear();
       isLoadingStats.value = false;
+      loadError.value = null;
       return;
     }
 
@@ -130,19 +133,27 @@ class HospitalPageController extends GetxController {
         onError: (error) {
           if (generation != _scopeGeneration || isClosed) return;
           isLoadingStats.value = false;
-          FirebaseError.handle(error);
+          loadError.value = FirebaseError.handle(error);
         },
       );
       return;
     }
 
-    final snapshots =
-        <Map<String, QueryDocumentSnapshot<Map<String, dynamic>>>>[];
-    for (final query in CountryAccessQuery.buildCountryQueries(
+    final queries = CountryAccessQuery.buildCountryQueries(
       collection: FirebaseReference.hospitals,
       countries: _currentAdmin!.accessibleCountries,
-    )) {
+    );
+    if (queries.isEmpty) {
+      isLoadingStats.value = false;
+      return;
+    }
+
+    final snapshots =
+        <Map<String, QueryDocumentSnapshot<Map<String, dynamic>>>>[];
+    var pendingInitialSnapshots = queries.length;
+    for (final query in queries) {
       final chunk = <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
+      var receivedInitialSnapshot = false;
       snapshots.add(chunk);
       final subscription = query.snapshots().listen((snapshot) {
         if (generation != _scopeGeneration || isClosed) return;
@@ -162,15 +173,23 @@ class HospitalPageController extends GetxController {
                   ))
               .toList(),
         );
-        isLoadingStats.value = false;
+        if (!receivedInitialSnapshot) {
+          receivedInitialSnapshot = true;
+          pendingInitialSnapshots--;
+          if (pendingInitialSnapshots == 0) {
+            isLoadingStats.value = false;
+          }
+        }
       }, onError: (error) {
         if (generation != _scopeGeneration || isClosed) return;
         isLoadingStats.value = false;
-        FirebaseError.handle(error);
+        loadError.value = FirebaseError.handle(error);
       });
       _hospitalsCountrySubscriptions.add(subscription);
     }
   }
+
+  void retryLoading() => _subscribeToHospitals();
 
   /// Sets status filter ('All', 'Approved', 'Pending') and updates results
   void setStatusFilter(String status) {

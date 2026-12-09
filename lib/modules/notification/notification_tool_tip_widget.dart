@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/colors.dart';
 import '../../shared/widgets/empty_state_widget.dart';
+import '../../shared/widgets/app_text.dart';
 import '../../shared/widgets/custom_circular_progress_indicator.dart';
 import 'notification_tool_tip_widget_controller.dart';
 
@@ -168,11 +169,20 @@ class NotificationToolTipWidget
                     );
                   }
                   if (controller.filteredNotifications.isEmpty) {
-                    return const SizedBox(
+                    final filter = controller.filter.value;
+                    final hasFilter = filter != 'All';
+                    return SizedBox(
                       height: 180,
                       child: EmptyStateWidget(
-                        message: 'No notifications at this time',
-                        icon: FontAwesomeIcons.bell,
+                        title: hasFilter
+                            ? 'No Matching Notifications'
+                            : 'No Notifications Yet',
+                        message: hasFilter
+                            ? 'No notifications match the "$filter" filter.'
+                            : 'New notifications will appear here when available.',
+                        icon: hasFilter
+                            ? FontAwesomeIcons.magnifyingGlass
+                            : FontAwesomeIcons.bell,
                         compact: true,
                       ),
                     );

@@ -111,6 +111,9 @@ class AdminAnalyticsPage extends GetView<AdminAnalyticsController> {
             mothersData: controller.mothersCountryData,
             healthProfessionalsData: controller.healthProfessionalsCountryData,
             adminsData: controller.adminsCountryData,
+            isLoading: controller.isCountryDataLoading.value,
+            loadError: controller.countryDataLoadError.value,
+            onRetry: controller.retryCountryData,
           );
         }),
         const SizedBox(height: 24),

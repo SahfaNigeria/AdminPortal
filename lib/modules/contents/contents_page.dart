@@ -359,24 +359,66 @@ class ContentsPage extends GetView<ContentController> {
                       );
                     }
 
+                    final loadError = controller.loadError.value;
+                    if (loadError != null) {
+                      final colorScheme = Theme.of(context).colorScheme;
+                      return Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            FaIcon(
+                              FontAwesomeIcons.circleExclamation,
+                              color: colorScheme.error,
+                              size: 26,
+                            ),
+                            const SizedBox(height: 12),
+                            AppText(
+                              text: loadError,
+                              color: colorScheme.error,
+                              textAlign: TextAlign.center,
+                            ),
+                            TextButton(
+                              onPressed: controller.retryLoading,
+                              child: AppText(
+                                text: 'Try again',
+                                color: colorScheme.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+
                     final list = controller.filteredContents;
                     final currentPreviewLang =
                         controller.selectedPreviewLanguage.value;
 
                     if (list.isEmpty) {
+                      final hasFilters =
+                          controller.searchQuery.value.trim().isNotEmpty ||
+                              controller.selectedModuleFilter.value != 'All' ||
+                              controller.selectedTypeFilter.value != 'All' ||
+                              controller.selectedStatusFilter.value != 'All';
                       return EmptyStateWidget(
-                        title: 'No Contents Found',
-                        message:
-                            'Try adjusting your search keywords or resetting your filter options.',
+                        title: hasFilters
+                            ? 'No Matching Content'
+                            : 'No Content Available Yet',
+                        message: hasFilters
+                            ? 'No content matches your current search or filters.'
+                            : 'Published guidance and resources will appear here.',
                         icon: FontAwesomeIcons.bookOpenReader,
-                        actionLabel: 'Reset Filters',
-                        onAction: () {
-                          controller.searchController.clear();
-                          controller.searchQuery.value = '';
-                          controller.selectedModuleFilter.value = 'All';
-                          controller.selectedTypeFilter.value = 'All';
-                          controller.selectedStatusFilter.value = 'All';
-                        },
+                        actionLabel: hasFilters ? 'Reset Filters' : null,
+                        onAction: hasFilters
+                            ? () {
+                                controller.searchController.clear();
+                                controller.searchQuery.value = '';
+                                controller.selectedModuleFilter.value = 'All';
+                                controller.selectedTypeFilter.value = 'All';
+                                controller.selectedStatusFilter.value = 'All';
+                              }
+                            : null,
                       );
                     }
 

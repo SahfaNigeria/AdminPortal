@@ -25,6 +25,8 @@ class AdminAnalyticsController extends GetxController {
   final hospitals = <HospitalModel>[].obs;
 
   final emergencyAssessments = <EmergencyAssessmentModel>[].obs;
+  final isCountryDataLoading = true.obs;
+  final countryDataLoadError = RxnString();
 
   // EMERGENCY ASSESSMENTS
   int get currentEmergencies => getCurrentMonthCount(emergencyAssessments);
@@ -133,6 +135,7 @@ class AdminAnalyticsController extends GetxController {
   int _hospitalsListenerGeneration = 0;
   int _emergencyAssessmentsListenerGeneration = 0;
   String _emergencySubscriptionScopeKey = '';
+  final Set<String> _countryDataInitialSnapshots = {};
 
   @override
   void onInit() {
@@ -169,6 +172,7 @@ class AdminAnalyticsController extends GetxController {
   Future<void> _rebuildSubscriptions() async {
     if (_isClosed) return;
 
+    _beginCountryDataLoad();
     await Future.wait([
       listenToMothers(),
       listenToAdmins(),
@@ -176,6 +180,35 @@ class AdminAnalyticsController extends GetxController {
       listenToHospitals(),
       listenToEmergencyAssessments(),
     ]);
+  }
+
+  void _beginCountryDataLoad() {
+    _countryDataInitialSnapshots.clear();
+    countryDataLoadError.value = null;
+    isCountryDataLoading.value = true;
+  }
+
+  void _markCountryDataLoaded(String source) {
+    _countryDataInitialSnapshots.add(source);
+    if (_countryDataInitialSnapshots.length == 3) {
+      isCountryDataLoading.value = false;
+    }
+  }
+
+  void _handleCountryDataError(Object error) {
+    countryDataLoadError.value = FirebaseError.handle(error);
+    isCountryDataLoading.value = false;
+  }
+
+  void retryCountryData() {
+    _beginCountryDataLoad();
+    unawaited(
+      Future.wait([
+        listenToMothers(),
+        listenToAdmins(),
+        listenToHealthProfessionals(),
+      ]),
+    );
   }
 
   Future<void> _updateCurrentUserFid() async {
@@ -196,6 +229,7 @@ class AdminAnalyticsController extends GetxController {
 
     if (_currentAdmin == null || !_currentAdmin!.isApproved) {
       mothers.clear();
+      _markCountryDataLoaded('mothers');
       return;
     }
 
@@ -209,10 +243,11 @@ class AdminAnalyticsController extends GetxController {
                 country: mother.countryValue,
               ))
           .toList();
+      _markCountryDataLoaded('mothers');
       unawaited(listenToEmergencyAssessments(force: false));
     }, onError: (error) {
       if (_isClosed || generation != _mothersListenerGeneration) return;
-      FirebaseError.handle(error);
+      _handleCountryDataError(error);
     });
   }
 
@@ -223,6 +258,7 @@ class AdminAnalyticsController extends GetxController {
 
     if (_currentAdmin == null || !_currentAdmin!.isApproved) {
       admins.clear();
+      _markCountryDataLoaded('admins');
       return;
     }
 
@@ -239,9 +275,10 @@ class AdminAnalyticsController extends GetxController {
                     country: admin.country,
                   )))
           .toList();
+      _markCountryDataLoaded('admins');
     }, onError: (error) {
       if (_isClosed || generation != _adminsListenerGeneration) return;
-      FirebaseError.handle(error);
+      _handleCountryDataError(error);
     });
   }
 
@@ -254,6 +291,7 @@ class AdminAnalyticsController extends GetxController {
 
     if (_currentAdmin == null || !_currentAdmin!.isApproved) {
       healthProfessionals.clear();
+      _markCountryDataLoaded('healthProfessionals');
       return;
     }
 
@@ -270,11 +308,12 @@ class AdminAnalyticsController extends GetxController {
                 country: professional.countryValue,
               ))
           .toList();
+      _markCountryDataLoaded('healthProfessionals');
     }, onError: (error) {
       if (_isClosed || generation != _healthProfessionalsListenerGeneration) {
         return;
       }
-      FirebaseError.handle(error);
+      _handleCountryDataError(error);
     });
   }
 

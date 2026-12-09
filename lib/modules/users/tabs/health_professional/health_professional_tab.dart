@@ -197,6 +197,40 @@ class HealthProfessionalTab extends GetView<HealthProfessionalController> {
               );
             }
 
+            final loadError = controller.loadError.value;
+            if (loadError != null) {
+              final colorScheme = Theme.of(context).colorScheme;
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      FaIcon(
+                        FontAwesomeIcons.circleExclamation,
+                        color: colorScheme.error,
+                        size: 26,
+                      ),
+                      const SizedBox(height: 12),
+                      AppText(
+                        text: loadError,
+                        color: colorScheme.error,
+                        textAlign: TextAlign.center,
+                      ),
+                      TextButton(
+                        onPressed: controller.retryLoading,
+                        child: AppText(
+                          text: 'Try again',
+                          color: colorScheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
+
             final professionals = controller.isSearchActive.value
                 ? controller.filteredHealthProfessionals
                 : controller.allHealthProfessionals;

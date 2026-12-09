@@ -16,7 +16,8 @@ class MothersController extends GetxController {
   final filteredMothers = <MothersModel>[].obs;
   final isSearchActive = false.obs;
   final isSearchLoading = false.obs;
-  final isLoadingStats = false.obs;
+  final isLoadingStats = true.obs;
+  final loadError = RxnString();
   final sendingPasswordResetIds = <String>{}.obs;
   final selectedCountry = RxnString();
   final countryCounts = <String, int>{}.obs;
@@ -91,6 +92,7 @@ class MothersController extends GetxController {
   void _subscribeToMothers() {
     final generation = ++_scopeGeneration;
     isLoadingStats.value = true;
+    loadError.value = null;
     _mothersSubscription?.cancel();
     _mothersSubscription = null;
     for (final subscription in _mothersSubscriptions) {
@@ -105,6 +107,7 @@ class MothersController extends GetxController {
       filteredMothers.clear();
       _updateCountryCounts([]);
       isLoadingStats.value = false;
+      loadError.value = null;
       return;
     }
 
@@ -121,13 +124,16 @@ class MothersController extends GetxController {
       allMothers.assignAll(items);
       _updateCountryCounts(items.map((mother) => mother.countryValue));
       isLoadingStats.value = false;
+      loadError.value = null;
       if (isSearchActive.value) filterMothers();
     }, onError: (error) {
       if (generation != _scopeGeneration || isClosed) return;
       isLoadingStats.value = false;
-      FirebaseError.handle(error);
+      loadError.value = FirebaseError.handle(error);
     });
   }
+
+  void retryLoading() => _subscribeToMothers();
 
   void _updateCountryCounts(Iterable<String> countries) {
     final countryNames = <String, String>{};

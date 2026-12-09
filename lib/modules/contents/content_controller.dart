@@ -26,6 +26,7 @@ class ContentController extends GetxController {
   // Reactive state
   final contentsList = <ContentModel>[].obs;
   final isLoading = true.obs;
+  final loadError = RxnString();
   final isSaving = false.obs;
   final isUploadingImage = false.obs;
 
@@ -64,6 +65,7 @@ class ContentController extends GetxController {
 
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>?
       _contentsSubscription;
+  int _contentsLoadGeneration = 0;
   String _filteredContentsSignature = '';
   List<ContentModel> _filteredContentsCache = const [];
 
@@ -90,6 +92,7 @@ class ContentController extends GetxController {
 
   @override
   void onClose() {
+    _contentsLoadGeneration++;
     _contentsSubscription?.cancel();
     searchController.dispose();
     moduleController.dispose();
@@ -117,9 +120,12 @@ class ContentController extends GetxController {
   }
 
   void _subscribeToContents() {
+    final generation = ++_contentsLoadGeneration;
     isLoading.value = true;
+    loadError.value = null;
     _contentsSubscription = FirebaseReference.contents.snapshots().listen(
       (snapshot) {
+        if (generation != _contentsLoadGeneration || isClosed) return;
         final items = snapshot.docs
             .map((doc) => ContentModel.fromFirestore(doc))
             .toList();
@@ -136,12 +142,19 @@ class ContentController extends GetxController {
 
         contentsList.assignAll(items);
         isLoading.value = false;
+        loadError.value = null;
       },
       onError: (error) {
+        if (generation != _contentsLoadGeneration || isClosed) return;
         isLoading.value = false;
-        FirebaseError.handle(error);
+        loadError.value = FirebaseError.handle(error);
       },
     );
+  }
+
+  void retryLoading() {
+    _contentsSubscription?.cancel();
+    _subscribeToContents();
   }
 
   // Filtered List Getter

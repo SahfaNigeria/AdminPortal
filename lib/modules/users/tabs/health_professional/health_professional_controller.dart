@@ -15,7 +15,8 @@ class HealthProfessionalController extends GetxController {
   final filteredHealthProfessionals = <HealthProfessionalsModel>[].obs;
   final isSearchActive = false.obs;
   final isSearchLoading = false.obs;
-  final isLoadingStats = false.obs;
+  final isLoadingStats = true.obs;
+  final loadError = RxnString();
   final sendingPasswordResetIds = <String>{}.obs;
   final selectedCountry = RxnString();
   final selectedStatusFilter = 'All'.obs; // 'All', 'Approved', 'Pending'
@@ -120,6 +121,7 @@ class HealthProfessionalController extends GetxController {
   void _subscribeToProfessionals() {
     final generation = ++_scopeGeneration;
     isLoadingStats.value = true;
+    loadError.value = null;
     _professionalsSubscription?.cancel();
     _professionalsSubscription = null;
     for (final subscription in _professionalsSubscriptions) {
@@ -134,6 +136,7 @@ class HealthProfessionalController extends GetxController {
       filteredHealthProfessionals.clear();
       _updateCountryCounts();
       isLoadingStats.value = false;
+      loadError.value = null;
       return;
     }
 
@@ -150,13 +153,16 @@ class HealthProfessionalController extends GetxController {
       allHealthProfessionals.assignAll(items);
       _updateCountryCounts();
       isLoadingStats.value = false;
+      loadError.value = null;
       if (isSearchActive.value) filterHealthProfessionals();
     }, onError: (error) {
       if (generation != _scopeGeneration || isClosed) return;
       isLoadingStats.value = false;
-      FirebaseError.handle(error);
+      loadError.value = FirebaseError.handle(error);
     });
   }
+
+  void retryLoading() => _subscribeToProfessionals();
 
   void setSelectedCountry(String? country) {
     if (country != null &&

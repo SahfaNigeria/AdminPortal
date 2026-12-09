@@ -7,6 +7,7 @@ import '../../core/theme/colors.dart';
 import 'app_text.dart';
 import 'dashboard_container_widget.dart';
 import 'empty_state_widget.dart';
+import 'custom_circular_progress_indicator.dart';
 
 enum CountryUserCategory { all, mothers, healthProfessionals, admins }
 
@@ -30,7 +31,8 @@ String cleanCountryName(String name) {
 
 String? getIsoCode(String countryName, String rawCountry) {
   final RegExp flagRegExp = RegExp(r'(\uD83C[\uDDE6-\uDDFF]{2})');
-  final match = flagRegExp.firstMatch(rawCountry.isNotEmpty ? rawCountry : countryName);
+  final match =
+      flagRegExp.firstMatch(rawCountry.isNotEmpty ? rawCountry : countryName);
   if (match != null) {
     final flag = match.group(0)!;
     if (flag.runes.length >= 2) {
@@ -58,7 +60,8 @@ String? getIsoCode(String countryName, String rawCountry) {
   if (lower.contains("kenya")) return "KE";
   if (lower.contains("uganda")) return "UG";
   if (lower.contains("south africa")) return "ZA";
-  if (lower.contains("united states") || lower == "usa" || lower == "us") return "US";
+  if (lower.contains("united states") || lower == "usa" || lower == "us")
+    return "US";
   if (lower.contains("united kingdom") || lower == "uk") return "GB";
   if (lower.contains("canada")) return "CA";
   if (lower.contains("cameroon")) return "CM";
@@ -128,7 +131,9 @@ class AppCountryFlag extends StatelessWidget {
         height: height,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: worldCountry == null ? const Color(0xFFF1F5F9) : Colors.transparent,
+          color: worldCountry == null
+              ? const Color(0xFFF1F5F9)
+              : Colors.transparent,
           border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
           borderRadius: BorderRadius.circular(3),
         ),
@@ -172,6 +177,9 @@ class CountryDistributionChart extends StatefulWidget {
   final String title;
   final String subtitle;
   final CountryUserCategory initialCategory;
+  final bool isLoading;
+  final String? loadError;
+  final VoidCallback? onRetry;
 
   const CountryDistributionChart({
     Key? key,
@@ -182,6 +190,9 @@ class CountryDistributionChart extends StatefulWidget {
     this.title = "Geographic Distribution",
     this.subtitle = "Country breakdown across platform user roles",
     this.initialCategory = CountryUserCategory.all,
+    this.isLoading = false,
+    this.loadError,
+    this.onRetry,
   }) : super(key: key);
 
   @override
@@ -194,15 +205,15 @@ class _CountryDistributionChartState extends State<CountryDistributionChart> {
   int touchedIndex = -1;
 
   final List<Color> donutPalette = const [
-    AppColors.primary,        // Crimson / Primary Theme
-    Color(0xFF0EA5E9),       // Sky Blue
-    Color(0xFF10B981),       // Emerald
-    Color(0xFFF59E0B),       // Amber
-    Color(0xFFEC4899),       // Rose
-    Color(0xFF6366F1),       // Indigo
-    Color(0xFF8B5CF6),       // Purple
-    Color(0xFF14B8A6),       // Teal
-    Color(0xFF64748B),       // Slate
+    AppColors.primary, // Crimson / Primary Theme
+    Color(0xFF0EA5E9), // Sky Blue
+    Color(0xFF10B981), // Emerald
+    Color(0xFFF59E0B), // Amber
+    Color(0xFFEC4899), // Rose
+    Color(0xFF6366F1), // Indigo
+    Color(0xFF8B5CF6), // Purple
+    Color(0xFF14B8A6), // Teal
+    Color(0xFF64748B), // Slate
   ];
 
   @override
@@ -341,72 +352,123 @@ class _CountryDistributionChartState extends State<CountryDistributionChart> {
           // 3. FL_CHART Donut Chart View
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 300),
-            child: dataset.isEmpty
-                ? _buildEmptyState()
-                : Column(
-                    key: ValueKey("donut_${activeCategory.name}"),
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(24),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: const Color(0xFFE2E8F0),
-                            width: 1,
+            child: widget.isLoading
+                ? const SizedBox(
+                    key: ValueKey("country_data_loading"),
+                    height: 280,
+                    child: Center(
+                      child: CustomCircularProgressIndicator(
+                        color: AppColors.primary,
+                        height: 28,
+                        width: 28,
+                      ),
+                    ),
+                  )
+                : widget.loadError != null
+                    ? SizedBox(
+                        key: const ValueKey("country_data_error"),
+                        height: 280,
+                        child: Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                FaIcon(
+                                  FontAwesomeIcons.circleExclamation,
+                                  color: Theme.of(context).colorScheme.error,
+                                  size: 26,
+                                ),
+                                const SizedBox(height: 12),
+                                AppText(
+                                  text: widget.loadError!,
+                                  color: Theme.of(context).colorScheme.error,
+                                  textAlign: TextAlign.center,
+                                ),
+                                if (widget.onRetry != null)
+                                  TextButton(
+                                    onPressed: widget.onRetry,
+                                    child: AppText(
+                                      text: 'Try again',
+                                      color:
+                                          Theme.of(context).colorScheme.primary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
-                        child: _buildDonutChartView(dataset, totalCount),
-                      ),
-
-                      const SizedBox(height: 24),
-
-                      // 4. Country Leaderboard & Breakdown List
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(
+                      )
+                    : dataset.isEmpty
+                        ? _buildEmptyState()
+                        : Column(
+                            key: ValueKey("donut_${activeCategory.name}"),
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              FaIcon(
-                                FontAwesomeIcons.listOl,
-                                size: 14,
-                                color: themeColor,
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(24),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF8FAFC),
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: const Color(0xFFE2E8F0),
+                                    width: 1,
+                                  ),
+                                ),
+                                child:
+                                    _buildDonutChartView(dataset, totalCount),
                               ),
-                              const SizedBox(width: 8),
-                              AppText(
-                                text: "Country Rankings & Breakdown",
-                                size: 14,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.textPrimary,
+
+                              const SizedBox(height: 24),
+
+                              // 4. Country Leaderboard & Breakdown List
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Row(
+                                    children: [
+                                      FaIcon(
+                                        FontAwesomeIcons.listOl,
+                                        size: 14,
+                                        color: themeColor,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      AppText(
+                                        text: "Country Rankings & Breakdown",
+                                        size: 14,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ],
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFF1F5F9),
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: AppText(
+                                      text:
+                                          "$countryCount ${countryCount == 1 ? 'country' : 'countries'}",
+                                      size: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: const Color(0xFF64748B),
+                                    ),
+                                  ),
+                                ],
                               ),
+
+                              const SizedBox(height: 12),
+
+                              _buildCountryListTable(dataset, themeColor),
                             ],
                           ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF1F5F9),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: AppText(
-                              text: "$countryCount ${countryCount == 1 ? 'country' : 'countries'}",
-                              size: 11,
-                              fontWeight: FontWeight.w600,
-                              color: const Color(0xFF64748B),
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 12),
-
-                      _buildCountryListTable(dataset, themeColor),
-                    ],
-                  ),
           ),
         ],
       ),
@@ -466,7 +528,8 @@ class _CountryDistributionChartState extends State<CountryDistributionChart> {
         children: [
           _buildCategoryTabItem("All", CountryUserCategory.all),
           _buildCategoryTabItem("Mothers", CountryUserCategory.mothers),
-          _buildCategoryTabItem("Professionals", CountryUserCategory.healthProfessionals),
+          _buildCategoryTabItem(
+              "Professionals", CountryUserCategory.healthProfessionals),
           _buildCategoryTabItem("Admins", CountryUserCategory.admins),
         ],
       ),
@@ -517,7 +580,8 @@ class _CountryDistributionChartState extends State<CountryDistributionChart> {
     int countryCount,
     Color accentColor,
   ) {
-    final cleanTopName = topCountry != null ? cleanCountryName(topCountry.countryName) : "N/A";
+    final cleanTopName =
+        topCountry != null ? cleanCountryName(topCountry.countryName) : "N/A";
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -604,7 +668,8 @@ class _CountryDistributionChartState extends State<CountryDistributionChart> {
                         if (topCountry != null) ...[
                           const SizedBox(height: 1),
                           AppText(
-                            text: "${topCountry.percentage.toStringAsFixed(1)}% of category",
+                            text:
+                                "${topCountry.percentage.toStringAsFixed(1)}% of category",
                             size: 10,
                             fontWeight: FontWeight.w500,
                             color: const Color(0xFF64748B),
@@ -941,14 +1006,16 @@ class _CountryDistributionChartState extends State<CountryDistributionChart> {
                     height: 22,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: rankBadgeColor.withValues(alpha: index < 3 ? 0.15 : 0.1),
+                      color: rankBadgeColor.withValues(
+                          alpha: index < 3 ? 0.15 : 0.1),
                       shape: BoxShape.circle,
                     ),
                     child: AppText(
                       text: "${index + 1}",
                       size: 11,
                       fontWeight: FontWeight.bold,
-                      color: index < 3 ? rankBadgeColor : const Color(0xFF64748B),
+                      color:
+                          index < 3 ? rankBadgeColor : const Color(0xFF64748B),
                     ),
                   ),
 
@@ -1000,7 +1067,9 @@ class _CountryDistributionChartState extends State<CountryDistributionChart> {
                               height: 6,
                               width: constraints.maxWidth * relativeFraction,
                               decoration: BoxDecoration(
-                                color: isSelected ? themeColor : themeColor.withValues(alpha: 0.85),
+                                color: isSelected
+                                    ? themeColor
+                                    : themeColor.withValues(alpha: 0.85),
                                 borderRadius: BorderRadius.circular(3),
                               ),
                             ),

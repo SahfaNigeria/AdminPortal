@@ -230,22 +230,19 @@ class AdminsTab extends GetView<AdminsController> {
 
             final admins = controller.filteredAdmins;
             if (admins.isEmpty) {
-              final bool isSearching =
-                  controller.searchQuery.value.trim().isNotEmpty;
+              final bool isFiltered = controller.isSearchActive.value;
               return EmptyStateWidget(
-                title: isSearching
+                title: isFiltered
                     ? 'No Matching Admins'
                     : 'No Administrators Found',
-                message: isSearching
-                    ? 'No administrator accounts match your search query.'
+                message: isFiltered
+                    ? 'No administrator accounts match your search or filters.'
                     : 'There are currently no registered administrator accounts.',
-                icon: isSearching
+                icon: isFiltered
                     ? FontAwesomeIcons.magnifyingGlass
                     : FontAwesomeIcons.userShield,
-                actionLabel: isSearching ? 'Clear search' : null,
-                onAction: isSearching
-                    ? () => controller.searchQuery.value = ''
-                    : null,
+                actionLabel: isFiltered ? 'Clear filters' : null,
+                onAction: isFiltered ? controller.clearAdminSearch : null,
               );
             }
 
