@@ -77,7 +77,7 @@ class RouteHelpers {
       ),
       GoRoute(
         name: adminAddHospitals,
-        path: "/admin/add-hospital",
+        path: "/admin/add-healthfacility",
         builder: (context, state) => AdminAddHospitalPage(),
         pageBuilder: GoTransitions.openUpwards.call,
         // routes: [
@@ -164,7 +164,7 @@ class RouteHelpers {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/admin/hospitals',
+                path: '/admin/healthfacility',
                 name: adminHospitals,
                 builder: (context, state) {
                   return HospitalsPage();

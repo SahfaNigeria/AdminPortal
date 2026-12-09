@@ -1,6 +1,7 @@
 import 'package:jambomama_nigeria_admin_portal/core/theme/colors.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/model/admin_model.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/app_text.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/utils/country_format.dart';
 import 'package:material_ui/material_ui.dart';
 
 class CountryCountFilterChips extends StatelessWidget {
@@ -31,7 +32,7 @@ class CountryCountFilterChips extends StatelessWidget {
         ),
         for (final entry in countryCounts.entries)
           _buildChip(
-            label: entry.key,
+            label: CountryFormat.format(entry.key),
             count: entry.value,
             isSelected: AdminModel.countryMatches(selectedCountry, entry.key),
             onTap: () => onSelected(

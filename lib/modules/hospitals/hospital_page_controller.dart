@@ -28,11 +28,39 @@ class HospitalPageController extends GetxController {
   Worker? _accessWorker;
   AdminModel? _currentAdmin;
   int _scopeGeneration = 0;
+  int _cachedHospitalsLength = -1;
+  int _cachedApprovedHospitals = 0;
+  int _cachedPendingHospitals = 0;
 
   // Stats getters from Firestore data
-  int get totalHospitals => allHospitals.length;
-  int get approvedHospitals => allHospitals.where((h) => h.status).length;
-  int get pendingHospitals => allHospitals.where((h) => !h.status).length;
+  void _ensureCachedStats() {
+    if (_cachedHospitalsLength != allHospitals.length) {
+      _cachedHospitalsLength = allHospitals.length;
+      _cachedApprovedHospitals =
+          allHospitals.where((hospital) => hospital.status).length;
+      _cachedPendingHospitals =
+          allHospitals.where((hospital) => !hospital.status).length;
+    }
+  }
+
+  int get totalHospitals {
+    _ensureCachedStats();
+    return allHospitals.length;
+  }
+
+  int get approvedHospitals {
+    _ensureCachedStats();
+    return _cachedApprovedHospitals;
+  }
+
+  int get pendingHospitals {
+    _ensureCachedStats();
+    return _cachedPendingHospitals;
+  }
+
+  void _invalidateCachedStats() {
+    _cachedHospitalsLength = -1;
+  }
 
   bool get isSearchActive =>
       searchQuery.value.isNotEmpty || selectedStatusFilter.value != 'All';
@@ -115,6 +143,7 @@ class HospitalPageController extends GetxController {
         (!_currentAdmin!.isSuperAdmin &&
             _currentAdmin!.accessibleCountries.isEmpty)) {
       allHospitals.clear();
+      _invalidateCachedStats();
       isLoadingStats.value = false;
       loadError.value = null;
       return;
@@ -128,6 +157,7 @@ class HospitalPageController extends GetxController {
               .map((doc) => HospitalModel.fromFirestore(doc))
               .toList();
           allHospitals.assignAll(hospitals);
+          _invalidateCachedStats();
           isLoadingStats.value = false;
         },
         onError: (error) {
@@ -173,6 +203,7 @@ class HospitalPageController extends GetxController {
                   ))
               .toList(),
         );
+        _invalidateCachedStats();
         if (!receivedInitialSnapshot) {
           receivedInitialSnapshot = true;
           pendingInitialSnapshots--;
@@ -202,7 +233,14 @@ class HospitalPageController extends GetxController {
   }
 
   Future<void> searchHospitals([String? query]) async {
-    filterHospitals(query);
+    if (isSearchLoading.value) return;
+    isSearchLoading.value = true;
+    try {
+      await Future<void>.delayed(Duration.zero);
+      if (!isClosed) filterHospitals(query);
+    } finally {
+      if (!isClosed) isSearchLoading.value = false;
+    }
   }
 
   void clearSearch() {
@@ -213,7 +251,7 @@ class HospitalPageController extends GetxController {
 
   Future<bool> updateApproval(bool approve, String hospitalId) async {
     try {
-      updatingHospitalIds.add(hospitalId);
+      if (!isClosed) updatingHospitalIds.add(hospitalId);
       final updateData = <String, dynamic>{
         'status': approve,
         'verifiedAt': approve ? FieldValue.serverTimestamp() : null,
@@ -227,20 +265,23 @@ class HospitalPageController extends GetxController {
           status: approve,
           verifiedAt: approve ? DateTime.now() : null,
         );
+        _invalidateCachedStats();
       }
 
-      AppToast.success(
-        approve
-            ? 'Hospital approved successfully!'
-            : 'Hospital status changed to pending.',
-      );
+      if (!isClosed) {
+        AppToast.success(
+          approve
+              ? 'Hospital approved successfully!'
+              : 'Hospital status changed to pending.',
+        );
+      }
 
       return true;
     } catch (e) {
-      FirebaseError.handle(e);
+      if (!isClosed) FirebaseError.handle(e);
       return false;
     } finally {
-      updatingHospitalIds.remove(hospitalId);
+      if (!isClosed) updatingHospitalIds.remove(hospitalId);
     }
   }
 }

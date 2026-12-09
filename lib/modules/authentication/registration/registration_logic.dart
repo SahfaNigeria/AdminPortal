@@ -7,11 +7,11 @@ import 'package:jambomama_nigeria_admin_portal/core/firebase/firebase_reference.
 import 'package:jambomama_nigeria_admin_portal/core/routes/route_helper.dart';
 import 'package:jambomama_nigeria_admin_portal/core/services/notification/firebase_notification_service.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/model/admin_model.dart';
-import 'package:jambomama_nigeria_admin_portal/shared/model/admin_notification_model.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../shared/constants/app_constants.dart';
 import '../../../shared/utils/firebase_error.dart';
 import '../../../shared/utils/toast.dart';
+import '../../../shared/utils/country_format.dart';
 
 class RegistrationLogic extends GetxController {
   final FlutterSecureStorage flutterSecureStorage;
@@ -59,7 +59,7 @@ class RegistrationLogic extends GetxController {
       final email = emailController.text.trim();
       final password = passwordController.text.trim();
       final userName = userNameController.text.trim();
-      final country = countryController.text.trim();
+      final country = CountryFormat.format(countryController.text);
       final userCredential =
           await FirebaseReference.firebaseAuth.createUserWithEmailAndPassword(
         email: email,

@@ -2,9 +2,8 @@ import 'package:country_picker/country_picker.dart';
 import 'package:jambomama_nigeria_admin_portal/core/theme/colors.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/app_text.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/country_selection_widget.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/utils/country_format.dart';
 import 'package:material_ui/material_ui.dart';
-
-final _countryService = CountryService();
 
 class CountryFilterButton extends StatelessWidget {
   const CountryFilterButton({
@@ -25,15 +24,13 @@ class CountryFilterButton extends StatelessWidget {
       ),
     );
     if (country != null) {
-      onChanged(country.name);
+      onChanged(CountryFormat.format(country.name));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final hasSelection = selectedCountry != null;
-    final selectedCountryCode =
-        _countryService.findByName(selectedCountry)?.countryCode;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -57,15 +54,10 @@ class CountryFilterButton extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  selectedCountryCode == null
-                      ? '🌍'
-                      : countryFlag(selectedCountryCode),
-                  style: const TextStyle(fontSize: 17),
-                ),
-                const SizedBox(width: 8),
                 AppText(
-                  text: selectedCountry ?? 'Country',
+                  text: hasSelection
+                      ? CountryFormat.format(selectedCountry)
+                      : 'Country',
                   color:
                       hasSelection ? AppColors.primary : AppColors.textPrimary,
                   fontWeight: FontWeight.w600,

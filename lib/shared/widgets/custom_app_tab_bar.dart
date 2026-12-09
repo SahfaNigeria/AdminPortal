@@ -53,6 +53,7 @@ class CustomAppTabBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    assert(controller != null, 'CustomAppTabBar requires a TabController');
     final double defaultFontSize = fontSize ?? 14.0;
     final double defaultSelectedFontSize = selectedFontSize ?? defaultFontSize;
 
@@ -68,8 +69,7 @@ class CustomAppTabBar extends StatelessWidget {
           horizontal: 4,
         );
 
-    final Color defaultTabTextColor =
-        tabTextColor ?? AppColors.textSecondary;
+    final Color defaultTabTextColor = tabTextColor ?? AppColors.textSecondary;
     final Color defaultSelectedTabTextColor =
         selectedTabTextColor ?? Colors.white;
 
@@ -124,7 +124,7 @@ class CustomAppTabBar extends StatelessWidget {
           ],
         );
 
-    return  Column(
+    return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -141,9 +141,7 @@ class CustomAppTabBar extends StatelessWidget {
           indicatorDecoration: defaultIndicatorDecoration,
           tabs: tabs,
         ),
-
         SizedBox(height: spacingBelow ?? 20.0),
-
         AnimatedBuilder(
           animation: controller!,
           builder: (context, child) {
@@ -154,6 +152,6 @@ class CustomAppTabBar extends StatelessWidget {
           },
         ),
       ],
-    );;
+    );
   }
 }

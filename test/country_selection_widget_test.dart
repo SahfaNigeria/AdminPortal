@@ -34,8 +34,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('country-NG')));
     await tester.pumpAndSettle();
 
-    expect(controller.text, 'Nigeria');
-    expect(selectedCountry, 'Nigeria');
-    expect(find.text('Nigeria'), findsOneWidget);
+    expect(controller.text, '🇳🇬 Nigeria');
+    expect(selectedCountry, '🇳🇬 Nigeria');
+    expect(find.text('🇳🇬 Nigeria'), findsOneWidget);
   });
 }

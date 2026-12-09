@@ -13,6 +13,7 @@ void main() {
     expect(controller.isApproved, isFalse);
     expect(controller.hasEmergencyCare, isFalse);
     expect(controller.hasMaternityServices, isTrue);
+    expect(controller.hasMaternalAndNewbornMonitoring, isFalse);
 
     controller.onClose();
   });

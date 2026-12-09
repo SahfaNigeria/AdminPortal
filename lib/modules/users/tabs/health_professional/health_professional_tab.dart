@@ -253,8 +253,10 @@ class HealthProfessionalTab extends GetView<HealthProfessionalController> {
             return ListView.builder(
               itemCount: professionals.length,
               padding: const EdgeInsets.symmetric(vertical: 8),
-              itemBuilder: (context, index) =>
-                  _buildProfessional(professionals[index]),
+              itemBuilder: (context, index) => _buildProfessional(
+                professionals[index],
+                key: ValueKey(professionals[index].midWifeId),
+              ),
             );
           }),
         ),
@@ -296,7 +298,10 @@ class HealthProfessionalTab extends GetView<HealthProfessionalController> {
     );
   }
 
-  Widget _buildProfessional(HealthProfessionalsModel professional) {
+  Widget _buildProfessional(
+    HealthProfessionalsModel professional, {
+    required Key key,
+  }) {
     final bool isApproved = professional.approved;
     final String villageTown = professional.villageTown;
     final String cityValue = professional.cityValue;
@@ -342,6 +347,7 @@ class HealthProfessionalTab extends GetView<HealthProfessionalController> {
 
     return Obx(
       () => UsersExpandableWidget(
+        key: key,
         userName: professional.fullName,
         userId: professional.midWifeId,
         userRole: "Health Professional",

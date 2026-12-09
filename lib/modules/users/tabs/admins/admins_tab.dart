@@ -249,8 +249,11 @@ class AdminsTab extends GetView<AdminsController> {
             return ListView.builder(
               itemCount: admins.length,
               padding: const EdgeInsets.symmetric(vertical: 8),
-              itemBuilder: (context, index) =>
-                  _buildAdmin(context, admins[index]),
+              itemBuilder: (context, index) => _buildAdmin(
+                context,
+                admins[index],
+                key: ValueKey(admins[index].id),
+              ),
             );
           }),
         ),
@@ -292,7 +295,11 @@ class AdminsTab extends GetView<AdminsController> {
     );
   }
 
-  Widget _buildAdmin(BuildContext context, AdminModel admin) {
+  Widget _buildAdmin(
+    BuildContext context,
+    AdminModel admin, {
+    required Key key,
+  }) {
     final isCurrentAdmin = admin.id == controller.currentAdminId;
     final tabAccess = admin.isSuperAdmin
         ? 'All tabs'
@@ -323,6 +330,7 @@ class AdminsTab extends GetView<AdminsController> {
 
     return Obx(
       () => UsersExpandableWidget(
+        key: key,
         userName: admin.username.isEmpty ? admin.email : admin.username,
         userId: admin.id,
         userRole: admin.accountType.displayName,

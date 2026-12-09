@@ -90,7 +90,8 @@ class HospitalsPage extends GetView<HospitalPageController> {
                             child: CustomSearchTextField(
                               fieldTitle: "Health Facilities",
                               controller: controller.searchController,
-                              onChanged: (val) => controller.filterHospitals(val),
+                              onChanged: (val) =>
+                                  controller.filterHospitals(val),
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -139,7 +140,8 @@ class HospitalsPage extends GetView<HospitalPageController> {
                             child: CustomSearchTextField(
                               fieldTitle: "Health Facilities",
                               controller: controller.searchController,
-                              onChanged: (val) => controller.filterHospitals(val),
+                              onChanged: (val) =>
+                                  controller.filterHospitals(val),
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -265,8 +267,8 @@ class HospitalsPage extends GetView<HospitalPageController> {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 10, vertical: 4),
                                 decoration: BoxDecoration(
-                                  color: AppColors.primary
-                                      .withValues(alpha: 0.1),
+                                  color:
+                                      AppColors.primary.withValues(alpha: 0.1),
                                   borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
                                     color: AppColors.primary
@@ -408,6 +410,7 @@ class HospitalsPage extends GetView<HospitalPageController> {
                           padding: const EdgeInsets.symmetric(vertical: 8),
                           itemBuilder: (context, index) => _buildHospital(
                             hospitals[index],
+                            key: ValueKey(hospitals[index].id),
                           ),
                         );
                       }),
@@ -481,9 +484,8 @@ class HospitalsPage extends GetView<HospitalPageController> {
                 child: FaIcon(
                   FontAwesomeIcons.chevronDown,
                   size: 11,
-                  color: isSelected
-                      ? AppColors.primary
-                      : AppColors.textSecondary,
+                  color:
+                      isSelected ? AppColors.primary : AppColors.textSecondary,
                 ),
               ),
               dropdownColor: AppColors.surface,
@@ -564,7 +566,7 @@ class HospitalsPage extends GetView<HospitalPageController> {
     );
   }
 
-  Widget _buildHospital(HospitalModel hospital) {
+  Widget _buildHospital(HospitalModel hospital, {required Key key}) {
     final bool isVerified = hospital.status;
     final String address = hospital.address;
     final String district = hospital.district;
@@ -600,6 +602,7 @@ class HospitalsPage extends GetView<HospitalPageController> {
 
     return Obx(
       () => UsersExpandableWidget(
+        key: key,
         userName: hospital.name.isNotEmpty
             ? hospital.name
             : "Unnamed Health Facility",

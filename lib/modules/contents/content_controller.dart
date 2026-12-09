@@ -29,6 +29,8 @@ class ContentController extends GetxController {
   final loadError = RxnString();
   final isSaving = false.obs;
   final isUploadingImage = false.obs;
+  final updatingStatusIds = <String>{}.obs;
+  final deletingIds = <String>{}.obs;
 
   // Image Selection State
   final selectedImageBytes = Rxn<Uint8List>();
@@ -68,6 +70,11 @@ class ContentController extends GetxController {
   int _contentsLoadGeneration = 0;
   String _filteredContentsSignature = '';
   List<ContentModel> _filteredContentsCache = const [];
+  int _cachedActiveCount = 0;
+  int _cachedInactiveCount = 0;
+  List<String> _cachedAvailableModules = const ['All'];
+  List<String> _cachedAvailableTypes = const ['All'];
+  String _cachedMetadataSignature = '';
 
   @override
   void onInit() {
@@ -141,6 +148,7 @@ class ContentController extends GetxController {
         });
 
         contentsList.assignAll(items);
+        _cachedMetadataSignature = '';
         isLoading.value = false;
         loadError.value = null;
       },
@@ -223,24 +231,49 @@ class ContentController extends GetxController {
   }
 
   // Stats getters
-  int get totalCount => contentsList.length;
-  int get activeCount => contentsList.where((c) => c.isActive).length;
-  int get inactiveCount => contentsList.where((c) => !c.isActive).length;
+  void _ensureCachedMetadata() {
+    final signature = contentsList
+        .map((item) =>
+            '${item.id}|${item.isActive}|${item.module.trim()}|${item.type.trim()}')
+        .join('~');
+    if (_cachedMetadataSignature == signature) return;
+    _cachedMetadataSignature = signature;
+    _cachedActiveCount = contentsList.where((item) => item.isActive).length;
+    _cachedInactiveCount = contentsList.where((item) => !item.isActive).length;
+
+    final modules = <String>{'All'};
+    final types = <String>{'All'};
+    for (final item in contentsList) {
+      if (item.module.trim().isNotEmpty) modules.add(item.module.trim());
+      if (item.type.trim().isNotEmpty) types.add(item.type.trim());
+    }
+    _cachedAvailableModules = modules.toList();
+    _cachedAvailableTypes = types.toList();
+  }
+
+  int get totalCount {
+    _ensureCachedMetadata();
+    return contentsList.length;
+  }
+
+  int get activeCount {
+    _ensureCachedMetadata();
+    return _cachedActiveCount;
+  }
+
+  int get inactiveCount {
+    _ensureCachedMetadata();
+    return _cachedInactiveCount;
+  }
 
   List<String> get availableModules {
-    final set = <String>{'All'};
-    for (var item in contentsList) {
-      if (item.module.trim().isNotEmpty) set.add(item.module.trim());
-    }
-    return set.toList();
+    _ensureCachedMetadata();
+    return _cachedAvailableModules;
   }
 
   List<String> get availableTypes {
-    final set = <String>{'All'};
-    for (var item in contentsList) {
-      if (item.type.trim().isNotEmpty) set.add(item.type.trim());
-    }
-    return set.toList();
+    _ensureCachedMetadata();
+    return _cachedAvailableTypes;
   }
 
   // Image Selection & Upload methods
@@ -334,6 +367,14 @@ class ContentController extends GetxController {
     }
   }
 
+  void clearFilters() {
+    searchController.clear();
+    searchQuery.value = '';
+    selectedModuleFilter.value = 'All';
+    selectedTypeFilter.value = 'All';
+    selectedStatusFilter.value = 'All';
+  }
+
   void populateForm(ContentModel content) {
     editingContent.value = content;
     selectedFormLanguage.value = 'en';
@@ -367,10 +408,15 @@ class ContentController extends GetxController {
   }
 
   Future<void> submitContent(BuildContext context) async {
+    if (isSaving.value) return;
     final module = moduleController.text.trim();
     final subType = subTypeController.text.trim();
     final type = typeController.text.trim();
-    final displayOrder = int.tryParse(displayOrderController.text.trim()) ?? 0;
+    final displayOrder = int.tryParse(displayOrderController.text.trim());
+    if (displayOrder == null || displayOrder < 0) {
+      AppToast.error('Display order must be a non-negative whole number.');
+      return;
+    }
 
     if (module.isEmpty) {
       AppToast.error('Please specify a module (e.g. mothers)');
@@ -449,19 +495,19 @@ class ContentController extends GetxController {
       if (editingContent.value == null) {
         data['createdAt'] = FieldValue.serverTimestamp();
         await FirebaseReference.contents.add(data);
-        AppToast.success('Content added successfully!');
+        if (!isClosed) AppToast.success('Content added successfully!');
       } else {
         await FirebaseReference.contents
             .doc(editingContent.value!.id)
             .update(data);
-        AppToast.success('Content updated successfully!');
+        if (!isClosed) AppToast.success('Content updated successfully!');
       }
 
-      if (Navigator.of(context).canPop()) {
+      if (!isClosed && context.mounted && Navigator.of(context).canPop()) {
         Navigator.of(context).pop();
       }
     } catch (e) {
-      FirebaseError.handle(e);
+      if (!isClosed) FirebaseError.handle(e);
     } finally {
       isSaving.value = false;
       isUploadingImage.value = false;
@@ -469,7 +515,9 @@ class ContentController extends GetxController {
   }
 
   Future<void> toggleActiveStatus(ContentModel content) async {
+    if (updatingStatusIds.contains(content.id)) return;
     try {
+      updatingStatusIds.add(content.id);
       final newStatus = !content.isActive;
       await FirebaseReference.contents.doc(content.id).update({
         'isActive': newStatus,
@@ -480,10 +528,13 @@ class ContentController extends GetxController {
       );
     } catch (e) {
       FirebaseError.handle(e);
+    } finally {
+      updatingStatusIds.remove(content.id);
     }
   }
 
   Future<void> deleteContent(ContentModel content, BuildContext context) async {
+    if (deletingIds.contains(content.id)) return;
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -533,11 +584,14 @@ class ContentController extends GetxController {
     );
 
     if (confirm == true) {
+      deletingIds.add(content.id);
       try {
         await FirebaseReference.contents.doc(content.id).delete();
         AppToast.success('Content deleted successfully.');
       } catch (e) {
         FirebaseError.handle(e);
+      } finally {
+        deletingIds.remove(content.id);
       }
     }
   }

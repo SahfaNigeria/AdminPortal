@@ -63,6 +63,21 @@ class ContentModel {
   }
 
   factory ContentModel.fromJson(Map<String, dynamic> json, String id) {
+    String parseString(dynamic value) => value?.toString().trim() ?? '';
+    bool parseBool(dynamic value) {
+      if (value == null) return true;
+      if (value is bool) return value;
+      if (value is num) return value != 0;
+      if (value is String) {
+        final normalized = value.trim().toLowerCase();
+        return normalized == 'true' ||
+            normalized == '1' ||
+            normalized == 'active' ||
+            normalized == 'yes';
+      }
+      return false;
+    }
+
     int parseOrder(dynamic value) {
       if (value is int) return value;
       if (value is num) return value.toInt();
@@ -73,11 +88,11 @@ class ContentModel {
     return ContentModel(
       id: id,
       displayOrder: parseOrder(json['displayOrder']),
-      imageUrl: json['imageUrl'] as String? ?? '',
-      isActive: json['isActive'] as bool? ?? true,
-      module: json['module'] as String? ?? '',
-      subType: json['subType'] as String? ?? '',
-      type: json['type'] as String? ?? '',
+      imageUrl: parseString(json['imageUrl']),
+      isActive: parseBool(json['isActive']),
+      module: parseString(json['module']),
+      subType: parseString(json['subType']),
+      type: parseString(json['type']),
       createdAt: _parseDate(json['createdAt']),
       updatedAt: _parseDate(json['updatedAt']),
       title: _parseStringMap(json['title']),
@@ -101,7 +116,9 @@ class ContentModel {
       'secParagraph': secParagraph,
       'thirdParagraph': thirdParagraph,
       'timeText': timeText,
-      'createdAt': createdAt != null ? Timestamp.fromDate(createdAt!) : FieldValue.serverTimestamp(),
+      'createdAt': createdAt != null
+          ? Timestamp.fromDate(createdAt!)
+          : FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     };
   }
@@ -218,6 +235,7 @@ class ContentModel {
         if (text.trim().isNotEmpty) languages.add(lang);
       });
     }
+
     checkMap(title);
     checkMap(firstParagraph);
     checkMap(secParagraph);

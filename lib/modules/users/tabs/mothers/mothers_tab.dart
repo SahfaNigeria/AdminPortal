@@ -251,7 +251,10 @@ class MothersTab extends GetView<MothersController> {
             return ListView.builder(
               itemCount: mothers.length,
               padding: const EdgeInsets.symmetric(vertical: 8),
-              itemBuilder: (context, index) => _buildMother(mothers[index]),
+              itemBuilder: (context, index) => _buildMother(
+                mothers[index],
+                key: ValueKey(mothers[index].motherId),
+              ),
             );
           }),
         ),
@@ -293,7 +296,7 @@ class MothersTab extends GetView<MothersController> {
     );
   }
 
-  Widget _buildMother(MothersModel mother) {
+  Widget _buildMother(MothersModel mother, {required Key key}) {
     final String address = mother.address;
     final String villageTown = mother.villageTown;
     final String cityValue = mother.cityValue;
@@ -336,6 +339,7 @@ class MothersTab extends GetView<MothersController> {
 
     return Obx(
       () => UsersExpandableWidget(
+        key: key,
         userName: mother.fullName,
         userId: mother.motherId,
         userRole: "Mother",

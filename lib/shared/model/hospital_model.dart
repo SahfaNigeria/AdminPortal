@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../utils/country_format.dart';
 
 class HospitalModel {
   final String id;
@@ -37,11 +38,15 @@ class HospitalModel {
     this.verifiedAt,
   });
 
+  static String _stringValue(dynamic value) {
+    return value?.toString().trim() ?? '';
+  }
+
   static String? _countryValue(dynamic countryValue, dynamic country) {
     final primary = countryValue?.toString().trim() ?? '';
-    if (primary.isNotEmpty) return primary;
+    if (primary.isNotEmpty) return CountryFormat.format(primary);
     final fallback = country?.toString().trim() ?? '';
-    return fallback.isEmpty ? null : fallback;
+    return fallback.isEmpty ? null : CountryFormat.format(fallback);
   }
 
   HospitalModel copyWith({
@@ -65,7 +70,9 @@ class HospitalModel {
     return HospitalModel(
       id: id ?? this.id,
       address: address ?? this.address,
-      countryValue: countryValue ?? this.countryValue,
+      countryValue: CountryFormat.format(
+        countryValue ?? this.countryValue,
+      ),
       createdAt: createdAt ?? this.createdAt,
       district: district ?? this.district,
       email: email ?? this.email,
@@ -106,51 +113,49 @@ class HospitalModel {
     DocumentSnapshot<Map<String, dynamic>> doc,
   ) {
     final data = doc.data() ?? {};
+    final latitude = data['latitude'];
+    final longitude = data['longitude'];
+    final location = data['location'];
     return HospitalModel(
       id: doc.id,
-      address: data['address'] ?? data['addressValue'] ?? '',
+      address: _stringValue(data['address'] ?? data['addressValue']),
       countryValue: _countryValue(data['countryValue'], data['country']),
       createdAt: _parseDate(data['createdAt']),
-      district: data['district'] ?? data['districtValue'] ?? '',
-      email: data['email'] ?? '',
-      latitude: (data['latitude'] is num)
-          ? (data['latitude'] as num).toDouble()
-          : 0.0,
-      location: data['location'] as GeoPoint?,
-      longitude: (data['longitude'] is num)
-          ? (data['longitude'] as num).toDouble()
-          : 0.0,
-      name: data['name'] ?? '',
-      phoneNumber: data['phoneNumber'] ?? data['phone'] ?? '',
+      district: _stringValue(data['district'] ?? data['districtValue']),
+      email: _stringValue(data['email']),
+      latitude: (latitude is num) ? latitude.toDouble() : 0.0,
+      location: location is GeoPoint ? location : null,
+      longitude: (longitude is num) ? longitude.toDouble() : 0.0,
+      name: _stringValue(data['name']),
+      phoneNumber: _stringValue(data['phoneNumber'] ?? data['phone']),
       status: _parseStatus(data['status']),
       submittedAt: _parseDate(data['submittedAt']),
-      submittedBy: data['submittedBy'] ?? '',
-      type: data['type'] ?? data['facilityType'] ?? '',
+      submittedBy: _stringValue(data['submittedBy']),
+      type: _stringValue(data['type'] ?? data['facilityType']),
       verifiedAt: _parseDate(data['verifiedAt']),
     );
   }
 
   factory HospitalModel.fromJson(Map<String, dynamic> json, String id) {
+    final latitude = json['latitude'];
+    final longitude = json['longitude'];
+    final location = json['location'];
     return HospitalModel(
       id: id,
-      address: json['address'] ?? json['addressValue'] ?? '',
+      address: _stringValue(json['address'] ?? json['addressValue']),
       countryValue: _countryValue(json['countryValue'], json['country']),
       createdAt: _parseDate(json['createdAt']),
-      district: json['district'] ?? json['districtValue'] ?? '',
-      email: json['email'] ?? '',
-      latitude: (json['latitude'] is num)
-          ? (json['latitude'] as num).toDouble()
-          : 0.0,
-      location: json['location'] as GeoPoint?,
-      longitude: (json['longitude'] is num)
-          ? (json['longitude'] as num).toDouble()
-          : 0.0,
-      name: json['name'] ?? '',
-      phoneNumber: json['phoneNumber'] ?? json['phone'] ?? '',
+      district: _stringValue(json['district'] ?? json['districtValue']),
+      email: _stringValue(json['email']),
+      latitude: (latitude is num) ? latitude.toDouble() : 0.0,
+      location: location is GeoPoint ? location : null,
+      longitude: (longitude is num) ? longitude.toDouble() : 0.0,
+      name: _stringValue(json['name']),
+      phoneNumber: _stringValue(json['phoneNumber'] ?? json['phone']),
       status: _parseStatus(json['status']),
       submittedAt: _parseDate(json['submittedAt']),
-      submittedBy: json['submittedBy'] ?? '',
-      type: json['type'] ?? json['facilityType'] ?? '',
+      submittedBy: _stringValue(json['submittedBy']),
+      type: _stringValue(json['type'] ?? json['facilityType']),
       verifiedAt: _parseDate(json['verifiedAt']),
     );
   }

@@ -27,7 +27,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('country-NG')));
     await tester.pumpAndSettle();
 
-    expect(selectedCountry, 'Nigeria');
+    expect(selectedCountry, '🇳🇬 Nigeria');
   });
 
   testWidgets('shows the selected country flag beside the country name',
@@ -43,8 +43,7 @@ void main() {
       ),
     );
 
-    expect(find.text('🇳🇬'), findsOneWidget);
-    expect(find.text('Nigeria'), findsOneWidget);
+    expect(find.text('🇳🇬 Nigeria'), findsOneWidget);
   });
 }
 

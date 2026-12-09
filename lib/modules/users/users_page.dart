@@ -18,18 +18,16 @@ class UsersPage extends GetView<UsersLogic> {
   @override
   Widget build(BuildContext context) {
     return CustomResponsiveBuilder(
-      builder: (p0, p1) {
+      builder: (context, _) {
         return Column(
           children: [
-            SizedBox(
-              height: 24,
-            ),
+            const SizedBox(height: 24),
             DashBoardSectionWidget(
               title: "Users Overview",
               subtitle: "Overview of users on the platform",
               icon: FontAwesomeIcons.users,
               child: CustomAppTabBar(
-                tabs: [
+                tabs: const [
                   SegmentTab(
                     label: 'Mothers',
                     selectedTextColor: AppColors.surface,
@@ -44,9 +42,9 @@ class UsersPage extends GetView<UsersLogic> {
                   ),
                 ],
                 tabChildren: [
-                  MothersTab(),
-                  HealthProfessionalTab(),
-                  AdminsTab(),
+                  const MothersTab(),
+                  const HealthProfessionalTab(),
+                  const AdminsTab(),
                 ],
                 controller: controller.tabController,
               ),

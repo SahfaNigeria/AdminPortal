@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../utils/country_format.dart';
 
 class EmergencyAssessmentModel {
   final String id;
@@ -67,17 +68,38 @@ class EmergencyAssessmentModel {
 
   DateTime? get createdAt => timestamp;
 
-  static String? _countryValue(dynamic countryValue, dynamic country, [dynamic defaultCountry, dynamic nationality, dynamic countryName]) {
+  static String? _optionalString(dynamic value) {
+    final parsed = value?.toString().trim() ?? '';
+    return parsed.isEmpty ? null : parsed;
+  }
+
+  static bool? _optionalBool(dynamic value) {
+    if (value is bool) return value;
+    if (value is num) return value != 0;
+    if (value is String) {
+      final normalized = value.trim().toLowerCase();
+      if (normalized == 'true' || normalized == '1' || normalized == 'yes') {
+        return true;
+      }
+      if (normalized == 'false' || normalized == '0' || normalized == 'no') {
+        return false;
+      }
+    }
+    return null;
+  }
+
+  static String? _countryValue(dynamic countryValue, dynamic country,
+      [dynamic defaultCountry, dynamic nationality, dynamic countryName]) {
     final val1 = countryValue?.toString().trim() ?? '';
-    if (val1.isNotEmpty) return val1;
+    if (val1.isNotEmpty) return CountryFormat.format(val1);
     final val2 = country?.toString().trim() ?? '';
-    if (val2.isNotEmpty) return val2;
+    if (val2.isNotEmpty) return CountryFormat.format(val2);
     final val3 = defaultCountry?.toString().trim() ?? '';
-    if (val3.isNotEmpty) return val3;
+    if (val3.isNotEmpty) return CountryFormat.format(val3);
     final val4 = nationality?.toString().trim() ?? '';
-    if (val4.isNotEmpty) return val4;
+    if (val4.isNotEmpty) return CountryFormat.format(val4);
     final val5 = countryName?.toString().trim() ?? '';
-    return val5.isEmpty ? null : val5;
+    return val5.isEmpty ? null : CountryFormat.format(val5);
   }
 
   factory EmergencyAssessmentModel.fromJson(
@@ -99,9 +121,9 @@ class EmergencyAssessmentModel {
 
     return EmergencyAssessmentModel(
       id: id,
-      userId: json['userId'] as String?,
-      patientName: json['patientName'] as String?,
-      providerId: json['providerId'] as String?,
+      userId: _optionalString(json['userId']),
+      patientName: _optionalString(json['patientName']),
+      providerId: _optionalString(json['providerId']),
       countryValue: _countryValue(
         json['countryValue'],
         json['country'],
@@ -109,31 +131,31 @@ class EmergencyAssessmentModel {
         json['nationality'],
         json['countryName'],
       ),
-      status: json['status'] as String?,
-      isEmergency: json['isEmergency'] as bool?,
+      status: _optionalString(json['status']),
+      isEmergency: _optionalBool(json['isEmergency']),
       timestamp: parseDate(json['timestamp'] ?? json['createdAt']),
-      babyStoppedMoving: json['babyStoppedMoving'] as bool?,
-      bleedingAmount: json['bleedingAmount'] as String?,
-      contractionType: json['contractionType'] as String?,
+      babyStoppedMoving: _optionalBool(json['babyStoppedMoving']),
+      bleedingAmount: _optionalString(json['bleedingAmount']),
+      contractionType: _optionalString(json['contractionType']),
       coughDays: parseInt(json['coughDays']),
-      coughTiming: json['coughTiming'] as String?,
+      coughTiming: _optionalString(json['coughTiming']),
       diarrheaFrequency: parseInt(json['diarrheaFrequency']),
       diarrheadays: parseInt(json['diarrheadays'] ?? json['diarrheaDays']),
-      dischargeDuration: json['dischargeDuration'] as String?,
-      fluidAmount: json['fluidAmount'] as String?,
-      hasBurningUrination: json['hasBurningUrination'] as bool?,
-      hasContractions: json['hasContractions'] as bool?,
-      hasCough: json['hasCough'] as bool?,
-      hasDiarrhea: json['hasDiarrhea'] as bool?,
-      hasFever: json['hasFever'] as bool?,
-      hasFluidLoss: json['hasFluidLoss'] as bool?,
-      hasHeadache: json['hasHeadache'] as bool?,
-      hasNumbness: json['hasNumbness'] as bool?,
-      hasSwollenLegs: json['hasSwollenLegs'] as bool?,
-      hasVaginalBleeding: json['hasVaginalBleeding'] as bool?,
-      hasVaginalDischarge: json['hasVaginalDischarge'] as bool?,
-      headacheSeverity: json['headacheSeverity'] as String?,
-      otherConcerns: json['otherConcerns'] as String?,
+      dischargeDuration: _optionalString(json['dischargeDuration']),
+      fluidAmount: _optionalString(json['fluidAmount']),
+      hasBurningUrination: _optionalBool(json['hasBurningUrination']),
+      hasContractions: _optionalBool(json['hasContractions']),
+      hasCough: _optionalBool(json['hasCough']),
+      hasDiarrhea: _optionalBool(json['hasDiarrhea']),
+      hasFever: _optionalBool(json['hasFever']),
+      hasFluidLoss: _optionalBool(json['hasFluidLoss']),
+      hasHeadache: _optionalBool(json['hasHeadache']),
+      hasNumbness: _optionalBool(json['hasNumbness']),
+      hasSwollenLegs: _optionalBool(json['hasSwollenLegs']),
+      hasVaginalBleeding: _optionalBool(json['hasVaginalBleeding']),
+      hasVaginalDischarge: _optionalBool(json['hasVaginalDischarge']),
+      headacheSeverity: _optionalString(json['headacheSeverity']),
+      otherConcerns: _optionalString(json['otherConcerns']),
     );
   }
 

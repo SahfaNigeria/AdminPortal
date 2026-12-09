@@ -226,8 +226,11 @@ class EmergencyAssessmentPage extends GetView<EmergencyAssessmentsController> {
       child: ListView.separated(
         itemCount: items.length,
         padding: const EdgeInsets.only(bottom: 8),
-        itemBuilder: (context, index) =>
-            _buildAssessmentCard(context, items[index]),
+        itemBuilder: (context, index) => _buildAssessmentCard(
+          context,
+          items[index],
+          key: ValueKey(items[index].id),
+        ),
         separatorBuilder: (context, index) => const SizedBox(height: 12),
       ),
     );
@@ -235,8 +238,9 @@ class EmergencyAssessmentPage extends GetView<EmergencyAssessmentsController> {
 
   Widget _buildAssessmentCard(
     BuildContext context,
-    EmergencyAssessmentModel assessment,
-  ) {
+    EmergencyAssessmentModel assessment, {
+    required Key key,
+  }) {
     final mother = controller.userFor(assessment);
     final patientName = _patientName(assessment, mother);
     final status = assessment.status?.trim().isNotEmpty == true
@@ -244,6 +248,7 @@ class EmergencyAssessmentPage extends GetView<EmergencyAssessmentsController> {
         : 'pending_review';
 
     return Container(
+      key: key,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),

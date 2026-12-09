@@ -25,8 +25,6 @@ class HealthProfessionalController extends GetxController {
   final updatingProfessionalIds = <String>{}.obs;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>?
       _professionalsSubscription;
-  final _professionalsSubscriptions =
-      <StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>[];
   Worker? _accessWorker;
   AdminModel? _currentAdmin;
   int _scopeGeneration = 0;
@@ -84,10 +82,6 @@ class HealthProfessionalController extends GetxController {
   @override
   void onClose() {
     _professionalsSubscription?.cancel();
-    for (final subscription in _professionalsSubscriptions) {
-      subscription.cancel();
-    }
-    _professionalsSubscriptions.clear();
     _accessWorker?.dispose();
     searchController.dispose();
     super.onClose();
@@ -124,10 +118,6 @@ class HealthProfessionalController extends GetxController {
     loadError.value = null;
     _professionalsSubscription?.cancel();
     _professionalsSubscription = null;
-    for (final subscription in _professionalsSubscriptions) {
-      subscription.cancel();
-    }
-    _professionalsSubscriptions.clear();
 
     if (_currentAdmin == null ||
         !_currentAdmin!.isApproved ||
@@ -223,7 +213,14 @@ class HealthProfessionalController extends GetxController {
   }
 
   Future<void> searchHealthProfessionals([String? query]) async {
-    filterHealthProfessionals(query);
+    if (isSearchLoading.value) return;
+    isSearchLoading.value = true;
+    try {
+      await Future<void>.delayed(Duration.zero);
+      if (!isClosed) filterHealthProfessionals(query);
+    } finally {
+      if (!isClosed) isSearchLoading.value = false;
+    }
   }
 
   void clearFilter() {

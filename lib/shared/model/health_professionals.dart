@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../utils/country_format.dart';
 
 class HealthProfessionalsModel {
   final bool approved;
@@ -35,16 +36,17 @@ class HealthProfessionalsModel {
     required this.villageTown,
   });
 
-  static String _countryValue(dynamic countryValue, dynamic country, [dynamic defaultCountry, dynamic nationality, dynamic countryName]) {
+  static String _countryValue(dynamic countryValue, dynamic country,
+      [dynamic defaultCountry, dynamic nationality, dynamic countryName]) {
     final val1 = countryValue?.toString().trim() ?? '';
-    if (val1.isNotEmpty) return val1;
+    if (val1.isNotEmpty) return CountryFormat.format(val1);
     final val2 = country?.toString().trim() ?? '';
-    if (val2.isNotEmpty) return val2;
+    if (val2.isNotEmpty) return CountryFormat.format(val2);
     final val3 = defaultCountry?.toString().trim() ?? '';
-    if (val3.isNotEmpty) return val3;
+    if (val3.isNotEmpty) return CountryFormat.format(val3);
     final val4 = nationality?.toString().trim() ?? '';
-    if (val4.isNotEmpty) return val4;
-    return countryName?.toString().trim() ?? '';
+    if (val4.isNotEmpty) return CountryFormat.format(val4);
+    return CountryFormat.format(countryName?.toString().trim() ?? '');
   }
 
   HealthProfessionalsModel copyWith({
@@ -67,7 +69,9 @@ class HealthProfessionalsModel {
     return HealthProfessionalsModel(
       approved: approved ?? this.approved,
       cityValue: cityValue ?? this.cityValue,
-      countryValue: countryValue ?? this.countryValue,
+      countryValue: CountryFormat.format(
+        countryValue ?? this.countryValue,
+      ),
       createdAt: createdAt ?? this.createdAt,
       email: email ?? this.email,
       fullName: fullName ?? this.fullName,

@@ -13,4 +13,24 @@ void main() {
     expect(hospital.copyWith(name: 'Updated Hospital').email,
         'contact@hospital.org');
   });
+
+  test('hospital parsing safely normalizes malformed scalar values', () {
+    final hospital = HospitalModel.fromJson({
+      'name': 123,
+      'address': null,
+      'district': 456,
+      'latitude': 'not-a-number',
+      'longitude': null,
+      'status': 'approved',
+      'location': 'not-a-geopoint',
+    }, 'hospital-2');
+
+    expect(hospital.name, '123');
+    expect(hospital.address, '');
+    expect(hospital.district, '456');
+    expect(hospital.latitude, 0);
+    expect(hospital.longitude, 0);
+    expect(hospital.status, isTrue);
+    expect(hospital.location, isNull);
+  });
 }

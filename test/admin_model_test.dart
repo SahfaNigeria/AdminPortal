@@ -87,15 +87,15 @@ void main() {
     expect(admin.country, 'Nigeria');
 
     final map = admin.toMap();
-    expect(map['country'], 'Nigeria');
+    expect(map['country'], '🇳🇬 Nigeria');
 
     final restored = AdminModel.fromMap(map);
-    expect(restored.country, 'Nigeria');
+    expect(restored.country, '🇳🇬 Nigeria');
 
     final copied = admin.copyWith(
       country: 'Ghana',
     );
-    expect(copied.country, 'Ghana');
+    expect(copied.country, '🇬🇭 Ghana');
   });
 
   test('legacy singular country aliases are accepted and resolved', () {
@@ -104,11 +104,11 @@ void main() {
       'defaultCountry': 'Kenya',
     }, id: 'alias-admin');
 
-    expect(admin.assignedCountry, ['🇳🇬 Nigeria', 'Ghana']);
-    expect(admin.defaultCountry, 'Kenya');
+    expect(admin.assignedCountry, ['🇳🇬 Nigeria', '🇬🇭 Ghana']);
+    expect(admin.defaultCountry, '🇰🇪 Kenya');
     expect(
       admin.accessibleCountries,
-      ['🇳🇬 Nigeria', 'Ghana'],
+      ['🇳🇬 Nigeria', '🇬🇭 Ghana'],
     );
   });
 
@@ -122,7 +122,7 @@ void main() {
         country: 'Nigeria',
       );
 
-      expect(admin.accessibleCountries, ['Nigeria']);
+      expect(admin.accessibleCountries, ['🇳🇬 Nigeria']);
     });
 
     test('explicit assignments override the registration country', () {
@@ -135,7 +135,7 @@ void main() {
         assignedCountries: ['Ghana', 'Kenya'],
       );
 
-      expect(admin.accessibleCountries, ['Ghana', 'Kenya']);
+      expect(admin.accessibleCountries, ['🇬🇭 Ghana', '🇰🇪 Kenya']);
     });
 
     test('missing country and assignments provide no country access', () {
@@ -186,9 +186,10 @@ void main() {
         'assignedCountries': ['Nigeria', 'Ghana', 'nigeria', '', null],
       });
 
-      expect(admin.country, 'Nigeria');
-      expect(admin.assignedCountries, ['Nigeria', 'Ghana']);
-      expect(admin.toMap()['assignedCountries'], ['Nigeria', 'Ghana']);
+      expect(admin.country, '🇳🇬 Nigeria');
+      expect(admin.assignedCountries, ['🇳🇬 Nigeria', '🇬🇭 Ghana']);
+      expect(
+          admin.toMap()['assignedCountries'], ['🇳🇬 Nigeria', '🇬🇭 Ghana']);
     });
 
     test('copyWith can clear assignments without clearing country', () {
@@ -203,8 +204,8 @@ void main() {
       final cleared = admin.copyWith(assignedCountries: []);
 
       expect(cleared.assignedCountries, isEmpty);
-      expect(cleared.country, 'Nigeria');
-      expect(cleared.accessibleCountries, ['Nigeria']);
+      expect(cleared.country, '🇳🇬 Nigeria');
+      expect(cleared.accessibleCountries, ['🇳🇬 Nigeria']);
     });
 
     test('country matching ignores casing and embedded flags', () {

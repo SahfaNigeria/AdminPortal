@@ -533,7 +533,6 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                           _buildHeaderChip("hasEmergencyCare"),
                           _buildHeaderChip("hasMaternityServices"),
                           _buildHeaderChip("hasMaternalAndNewbornMonitoring"),
-                          _buildHeaderChip("hasVaccinationServices"),
                         ],
                       ),
                     ),
@@ -989,8 +988,8 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                                   if (context.canPop()) {
                                     context.pop();
                                   } else {
-                                    context.goNamed(
-                                        RouteHelpers.adminHospitals);
+                                    context
+                                        .goNamed(RouteHelpers.adminHospitals);
                                   }
                                 },
                                 child: Container(
@@ -1251,8 +1250,8 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                                               Expanded(
                                                 child: _buildInputField(
                                                   label: "State",
-                                                  controller:
-                                                      controller.stateController,
+                                                  controller: controller
+                                                      .stateController,
                                                   hintText:
                                                       "e.g. Kaduna State / Federal Capital Territory",
                                                   icon: Icons.map_outlined,
@@ -1356,11 +1355,27 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                                                   controller: controller
                                                       .latitudeController,
                                                   hintText: "e.g. 11.0663",
-                                                  icon:
-                                                      Icons.my_location_outlined,
-                                                  keyboardType: const TextInputType
-                                                      .numberWithOptions(
-                                                      decimal: true),
+                                                  icon: Icons
+                                                      .my_location_outlined,
+                                                  keyboardType:
+                                                      const TextInputType
+                                                          .numberWithOptions(
+                                                          decimal: true),
+                                                  validator: (value) {
+                                                    if (value == null ||
+                                                        value.trim().isEmpty) {
+                                                      return null;
+                                                    }
+                                                    final latitude =
+                                                        double.tryParse(
+                                                            value.trim());
+                                                    if (latitude == null ||
+                                                        latitude < -90 ||
+                                                        latitude > 90) {
+                                                      return "Enter a valid latitude";
+                                                    }
+                                                    return null;
+                                                  },
                                                 ),
                                               ),
                                               const SizedBox(width: 16),
@@ -1370,11 +1385,27 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                                                   controller: controller
                                                       .longitudeController,
                                                   hintText: "e.g. 7.6996",
-                                                  icon:
-                                                      Icons.my_location_outlined,
-                                                  keyboardType: const TextInputType
-                                                      .numberWithOptions(
-                                                      decimal: true),
+                                                  icon: Icons
+                                                      .my_location_outlined,
+                                                  keyboardType:
+                                                      const TextInputType
+                                                          .numberWithOptions(
+                                                          decimal: true),
+                                                  validator: (value) {
+                                                    if (value == null ||
+                                                        value.trim().isEmpty) {
+                                                      return null;
+                                                    }
+                                                    final longitude =
+                                                        double.tryParse(
+                                                            value.trim());
+                                                    if (longitude == null ||
+                                                        longitude < -180 ||
+                                                        longitude > 180) {
+                                                      return "Enter a valid longitude";
+                                                    }
+                                                    return null;
+                                                  },
                                                 ),
                                               ),
                                             ],
@@ -1386,9 +1417,23 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                                                 controller.latitudeController,
                                             hintText: "e.g. 11.0663",
                                             icon: Icons.my_location_outlined,
-                                            keyboardType:
-                                                const TextInputType.numberWithOptions(
-                                                    decimal: true),
+                                            keyboardType: const TextInputType
+                                                .numberWithOptions(
+                                                decimal: true),
+                                            validator: (value) {
+                                              if (value == null ||
+                                                  value.trim().isEmpty) {
+                                                return null;
+                                              }
+                                              final latitude =
+                                                  double.tryParse(value.trim());
+                                              if (latitude == null ||
+                                                  latitude < -90 ||
+                                                  latitude > 90) {
+                                                return "Enter a valid latitude";
+                                              }
+                                              return null;
+                                            },
                                           ),
                                           const SizedBox(height: 14),
                                           _buildInputField(
@@ -1397,9 +1442,23 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                                                 controller.longitudeController,
                                             hintText: "e.g. 7.6996",
                                             icon: Icons.my_location_outlined,
-                                            keyboardType:
-                                                const TextInputType.numberWithOptions(
-                                                    decimal: true),
+                                            keyboardType: const TextInputType
+                                                .numberWithOptions(
+                                                decimal: true),
+                                            validator: (value) {
+                                              if (value == null ||
+                                                  value.trim().isEmpty) {
+                                                return null;
+                                              }
+                                              final longitude =
+                                                  double.tryParse(value.trim());
+                                              if (longitude == null ||
+                                                  longitude < -180 ||
+                                                  longitude > 180) {
+                                                return "Enter a valid longitude";
+                                              }
+                                              return null;
+                                            },
                                           ),
                                         ],
 
@@ -1448,25 +1507,16 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                                         ),
                                         const SizedBox(height: 12),
                                         _buildToggleTile(
-                                          title: "Maternal and Newborn Monitoring",
+                                          title:
+                                              "Maternal and Newborn Monitoring",
                                           subtitle:
                                               "Postnatal monitoring and health tracking for mothers and newborns",
                                           value: controller
                                               .hasMaternalAndNewbornMonitoring,
                                           onChanged: (val) => controller
-                                              .setHasMaternalAndNewbornMonitoring(val),
+                                              .setHasMaternalAndNewbornMonitoring(
+                                                  val),
                                           icon: Icons.monitor_heart_outlined,
-                                        ),
-                                        const SizedBox(height: 12),
-                                        _buildToggleTile(
-                                          title: "Vaccination Services",
-                                          subtitle:
-                                              "Immunization and vaccine administration for mothers and infants",
-                                          value:
-                                              controller.hasVaccinationServices,
-                                          onChanged: (val) => controller
-                                              .setHasVaccinationServices(val),
-                                          icon: Icons.vaccines_outlined,
                                         ),
 
                                         const SizedBox(height: 32),
@@ -1492,9 +1542,8 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                                                   if (context.canPop()) {
                                                     context.pop();
                                                   } else {
-                                                    context.goNamed(
-                                                        RouteHelpers
-                                                            .adminHospitals);
+                                                    context.goNamed(RouteHelpers
+                                                        .adminHospitals);
                                                   }
                                                 },
                                                 style: OutlinedButton.styleFrom(
@@ -1528,9 +1577,8 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                                                   if (context.canPop()) {
                                                     context.pop();
                                                   } else {
-                                                    context.goNamed(
-                                                        RouteHelpers
-                                                            .adminHospitals);
+                                                    context.goNamed(RouteHelpers
+                                                        .adminHospitals);
                                                   }
                                                 },
                                                 style: OutlinedButton.styleFrom(

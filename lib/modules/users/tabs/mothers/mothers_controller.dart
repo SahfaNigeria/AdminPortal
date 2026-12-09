@@ -20,30 +20,56 @@ class MothersController extends GetxController {
   final loadError = RxnString();
   final sendingPasswordResetIds = <String>{}.obs;
   final selectedCountry = RxnString();
-  final countryCounts = <String, int>{}.obs;
   final selectedHospitalFilter = 'All'.obs; // 'All', 'Assigned', 'Unassigned'
 
   late TextEditingController searchController;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _mothersSubscription;
-  final _mothersSubscriptions =
-      <StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>[];
   Worker? _accessWorker;
   AdminModel? _currentAdmin;
   int _scopeGeneration = 0;
+  Map<String, int> _cachedCountryCounts = {};
+  int _countryCountsMothersLength = -1;
+  int _statsMothersLength = -1;
+  int _cachedTotalMothers = 0;
+  int _cachedMothersWithHospital = 0;
+  int _cachedMothersWithEmail = 0;
+  int _cachedTotalCountries = 0;
 
   bool get _isSuperAdmin => _currentAdmin?.isSuperAdmin ?? false;
 
   // Stats getters from Firestore data
-  int get totalMothers => allMothers.length;
-  int get mothersWithHospital =>
-      allMothers.where((m) => m.hospital.trim().isNotEmpty).length;
-  int get mothersWithEmail =>
-      allMothers.where((m) => m.email.trim().isNotEmpty).length;
-  int get totalCountries => allMothers
-      .map((m) => m.countryValue.trim())
-      .where((c) => c.isNotEmpty)
-      .toSet()
-      .length;
+  void _ensureCachedStats() {
+    if (_statsMothersLength != allMothers.length) {
+      _updateCachedData();
+    }
+  }
+
+  int get totalMothers {
+    _ensureCachedStats();
+    return _cachedTotalMothers;
+  }
+
+  int get mothersWithHospital {
+    _ensureCachedStats();
+    return _cachedMothersWithHospital;
+  }
+
+  int get mothersWithEmail {
+    _ensureCachedStats();
+    return _cachedMothersWithEmail;
+  }
+
+  int get totalCountries {
+    _ensureCachedStats();
+    return _cachedTotalCountries;
+  }
+
+  Map<String, int> get countryCounts {
+    if (_countryCountsMothersLength != allMothers.length) {
+      _updateCountryCounts();
+    }
+    return _cachedCountryCounts;
+  }
 
   @override
   void onInit() {
@@ -55,10 +81,6 @@ class MothersController extends GetxController {
   @override
   void onClose() {
     _mothersSubscription?.cancel();
-    for (final subscription in _mothersSubscriptions) {
-      subscription.cancel();
-    }
-    _mothersSubscriptions.clear();
     _accessWorker?.dispose();
     searchController.dispose();
     super.onClose();
@@ -95,17 +117,13 @@ class MothersController extends GetxController {
     loadError.value = null;
     _mothersSubscription?.cancel();
     _mothersSubscription = null;
-    for (final subscription in _mothersSubscriptions) {
-      subscription.cancel();
-    }
-    _mothersSubscriptions.clear();
 
     if (_currentAdmin == null ||
         !_currentAdmin!.isApproved ||
         (!_isSuperAdmin && _currentAdmin!.accessibleCountries.isEmpty)) {
       allMothers.clear();
       filteredMothers.clear();
-      _updateCountryCounts([]);
+      _updateCachedData();
       isLoadingStats.value = false;
       loadError.value = null;
       return;
@@ -122,7 +140,7 @@ class MothersController extends GetxController {
               ))
           .toList();
       allMothers.assignAll(items);
-      _updateCountryCounts(items.map((mother) => mother.countryValue));
+      _updateCachedData();
       isLoadingStats.value = false;
       loadError.value = null;
       if (isSearchActive.value) filterMothers();
@@ -135,11 +153,27 @@ class MothersController extends GetxController {
 
   void retryLoading() => _subscribeToMothers();
 
-  void _updateCountryCounts(Iterable<String> countries) {
+  void _updateCachedData() {
+    _cachedTotalMothers = allMothers.length;
+    _cachedMothersWithHospital =
+        allMothers.where((mother) => mother.hospital.trim().isNotEmpty).length;
+    _cachedMothersWithEmail =
+        allMothers.where((mother) => mother.email.trim().isNotEmpty).length;
+    _cachedTotalCountries = allMothers
+        .map((mother) => mother.countryValue.trim())
+        .where((country) => country.isNotEmpty)
+        .map(AdminModel.normalizeCountryName)
+        .toSet()
+        .length;
+    _statsMothersLength = allMothers.length;
+    _updateCountryCounts();
+  }
+
+  void _updateCountryCounts() {
     final countryNames = <String, String>{};
     final counts = <String, int>{};
-    for (final value in countries) {
-      final country = value.trim();
+    for (final mother in allMothers) {
+      final country = mother.countryValue.trim();
       if (country.isEmpty) continue;
 
       final key = AdminModel.normalizeCountryName(country);
@@ -149,13 +183,12 @@ class MothersController extends GetxController {
 
     final entries = counts.entries.toList()
       ..sort((first, second) => first.key.compareTo(second.key));
-    countryCounts.assignAll(
-      Map.fromEntries(
-        entries.map(
-          (entry) => MapEntry(countryNames[entry.key]!, entry.value),
-        ),
+    _cachedCountryCounts = Map.fromEntries(
+      entries.map(
+        (entry) => MapEntry(countryNames[entry.key]!, entry.value),
       ),
     );
+    _countryCountsMothersLength = allMothers.length;
   }
 
   void setSelectedCountry(String? country) {
@@ -217,7 +250,14 @@ class MothersController extends GetxController {
   }
 
   Future<void> searchMothers([String? query]) async {
-    filterMothers(query);
+    if (isSearchLoading.value) return;
+    isSearchLoading.value = true;
+    try {
+      await Future<void>.delayed(Duration.zero);
+      if (!isClosed) filterMothers(query);
+    } finally {
+      if (!isClosed) isSearchLoading.value = false;
+    }
   }
 
   void clearFilter() {
@@ -242,11 +282,17 @@ class MothersController extends GetxController {
     try {
       await FirebaseReference.firebaseAuth
           .sendPasswordResetEmail(email: resetEmail);
-      AppToast.success('Password reset link sent to $resetEmail.');
+      if (!isClosed) {
+        AppToast.success('Password reset link sent to $resetEmail.');
+      }
     } catch (error) {
-      FirebaseError.handle(error);
+      if (!isClosed) {
+        FirebaseError.handle(error);
+      }
     } finally {
-      sendingPasswordResetIds.remove(motherId);
+      if (!isClosed) {
+        sendingPasswordResetIds.remove(motherId);
+      }
     }
   }
 }

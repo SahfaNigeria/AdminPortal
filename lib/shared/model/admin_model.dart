@@ -1,4 +1,5 @@
 import 'package:country_picker/country_picker.dart';
+import '../utils/country_format.dart';
 
 enum AccountType {
   superAdmin,
@@ -140,14 +141,15 @@ class AdminModel {
     if (isSuperAdmin) return [];
 
     final assigned = assignedCountries
-        .map((value) => _cleanCountryName(value))
+        .map((value) => CountryFormat.format(_cleanCountryName(value)))
         .where((value) => value.isNotEmpty)
         .toList();
     if (assigned.isNotEmpty) {
       return _deduplicateCountryNames(assigned);
     }
 
-    final registrationCountry = _cleanCountryName(country);
+    final registrationCountry =
+        CountryFormat.format(_cleanCountryName(country));
     return registrationCountry.isEmpty ? [] : [registrationCountry];
   }
 
@@ -258,6 +260,12 @@ class AdminModel {
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
+    final formattedCountry = CountryFormat.format(
+      defaultCountry ?? country ?? this.country,
+    );
+    final formattedAssignments = CountryFormat.formatList(
+      assignedCountry ?? assignedCountries ?? this.assignedCountries,
+    );
     return AdminModel(
       id: id ?? this.id,
       username: username ?? this.username,
@@ -265,18 +273,19 @@ class AdminModel {
       displayPhoto: displayPhoto ?? this.displayPhoto,
       accountType: accountType ?? this.accountType,
       accessibleTabs: accessibleTabs ?? this.accessibleTabs,
-      assignedCountries:
-          assignedCountry ?? assignedCountries ?? this.assignedCountries,
+      assignedCountries: formattedAssignments,
       approvedBySuperAdminId:
           approvedBySuperAdminId ?? this.approvedBySuperAdminId,
       isApproved: isApproved ?? this.isApproved,
-      country: defaultCountry ?? country ?? this.country,
+      country: formattedCountry,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
   Map<String, dynamic> toMap() {
+    final formattedCountry = CountryFormat.format(country);
+    final formattedAssignments = CountryFormat.formatList(assignedCountries);
     return {
       'id': id,
       'username': username,
@@ -284,12 +293,12 @@ class AdminModel {
       'displayPhoto': displayPhoto,
       'accountType': accountType.toValue(),
       'accessibleTabs': accessibleTabs.map((tab) => tab.toValue()).toList(),
-      'assignedCountries': assignedCountries,
-      'assignedCountry': assignedCountries,
+      'assignedCountries': formattedAssignments,
+      'assignedCountry': formattedAssignments,
       'approvedBySuperAdminId': approvedBySuperAdminId,
       'isApproved': isApproved,
-      'country': country,
-      'defaultCountry': country,
+      'country': formattedCountry,
+      'defaultCountry': formattedCountry,
       'createdAt': createdAt?.toIso8601String(),
       'updatedAt': updatedAt?.toIso8601String(),
     };
@@ -333,7 +342,7 @@ class AdminModel {
     final result = <String>[];
     final seen = <String>{};
     for (final item in value) {
-      final country = item?.toString().trim() ?? '';
+      final country = CountryFormat.format(item?.toString());
       final normalized = normalizeCountryName(country);
       if (country.isEmpty || normalized.isEmpty || seen.contains(normalized)) {
         continue;
@@ -345,7 +354,7 @@ class AdminModel {
   }
 
   static String? _countryValue(dynamic value) {
-    final country = value?.toString().trim() ?? '';
+    final country = CountryFormat.format(value?.toString());
     return country.isEmpty ? null : country;
   }
 }

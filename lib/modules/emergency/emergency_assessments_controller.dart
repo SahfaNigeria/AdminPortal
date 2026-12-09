@@ -37,25 +37,68 @@ class EmergencyAssessmentsController extends GetxController {
   Worker? _accessWorker;
   AdminModel? _currentAdmin;
   int _scopeGeneration = 0;
+  String _filteredSignature = '';
+  List<EmergencyAssessmentModel> _filteredCache = const [];
+  String _statsSignature = '';
+  int _cachedTotal = 0;
+  int _cachedUrgent = 0;
+  int _cachedPending = 0;
+  int _cachedResolved = 0;
 
-  int get totalCount => assessments.length;
+  void _ensureCachedStats() {
+    final signature = assessments
+        .map((assessment) =>
+            '${assessment.id}|${assessment.isEmergency == true}|${_statusOf(assessment)}')
+        .join('~');
+    if (_statsSignature == signature) return;
+    _statsSignature = signature;
+    _cachedTotal = assessments.length;
+    _cachedUrgent = assessments
+        .where((assessment) => assessment.isEmergency == true)
+        .length;
+    _cachedPending = assessments
+        .where((assessment) => _statusOf(assessment) == 'pending_review')
+        .length;
+    _cachedResolved = assessments
+        .where((assessment) => _statusOf(assessment) == 'resolved')
+        .length;
+  }
 
-  int get urgentCount =>
-      assessments.where((assessment) => assessment.isEmergency == true).length;
+  int get totalCount {
+    _ensureCachedStats();
+    return _cachedTotal;
+  }
 
-  int get pendingCount => assessments
-      .where((assessment) => _statusOf(assessment) == 'pending_review')
-      .length;
+  int get urgentCount {
+    _ensureCachedStats();
+    return _cachedUrgent;
+  }
 
-  int get resolvedCount => assessments
-      .where((assessment) => _statusOf(assessment) == 'resolved')
-      .length;
+  int get pendingCount {
+    _ensureCachedStats();
+    return _cachedPending;
+  }
+
+  int get resolvedCount {
+    _ensureCachedStats();
+    return _cachedResolved;
+  }
 
   List<EmergencyAssessmentModel> get filteredAssessments {
     final query = searchQuery.value.trim().toLowerCase();
     final statusFilter = selectedStatusFilter.value;
+    final sourceSignature = assessments
+        .map((assessment) =>
+            '${assessment.id}|${assessment.status}|${assessment.patientName}|${assessment.userId}|${assessment.otherConcerns}')
+        .join('|');
+    final profileSignature = userProfiles.values
+        .map((profile) =>
+            '${profile.motherId}|${profile.fullName}|${profile.email}|${profile.phoneNumber}')
+        .join('|');
+    final signature = '$sourceSignature|$profileSignature|$query|$statusFilter';
+    if (_filteredSignature == signature) return _filteredCache;
 
-    return assessments.where((assessment) {
+    final results = assessments.where((assessment) {
       final status = _statusOf(assessment);
       if (statusFilter != 'All' && status != statusFilter) return false;
 
@@ -71,6 +114,9 @@ class EmergencyAssessmentsController extends GetxController {
           (profile?.email ?? '').toLowerCase().contains(query) ||
           (profile?.phoneNumber ?? '').toLowerCase().contains(query);
     }).toList(growable: false);
+    _filteredSignature = signature;
+    _filteredCache = results;
+    return results;
   }
 
   @override
@@ -150,11 +196,11 @@ class EmergencyAssessmentsController extends GetxController {
       await FirebaseReference.emergencyAssessments
           .doc(assessment.id)
           .update({'status': status});
-      AppToast.success('Emergency status updated.');
+      if (!isClosed) AppToast.success('Emergency status updated.');
     } catch (error) {
-      FirebaseError.handle(error);
+      if (!isClosed) FirebaseError.handle(error);
     } finally {
-      updatingIds.remove(assessment.id);
+      if (!isClosed) updatingIds.remove(assessment.id);
     }
   }
 
@@ -221,9 +267,8 @@ class EmergencyAssessmentsController extends GetxController {
     if (generation != _scopeGeneration || isClosed) return;
 
     final items = rawItems.where((assessment) {
-      final mother = assessment.userId == null
-          ? null
-          : userProfiles[assessment.userId];
+      final mother =
+          assessment.userId == null ? null : userProfiles[assessment.userId];
       final country = (assessment.countryValue != null &&
               assessment.countryValue!.trim().isNotEmpty)
           ? assessment.countryValue
@@ -246,9 +291,15 @@ class EmergencyAssessmentsController extends GetxController {
   }
 
   Future<void> _fetchUserProfilesBatch(List<String> userIds) async {
-    for (var start = 0; start < userIds.length; start += 30) {
-      final end = start + 30 < userIds.length ? start + 30 : userIds.length;
-      final batch = userIds.sublist(start, end);
+    final pendingIds = userIds
+        .where((id) =>
+            !_loadedUserIds.contains(id) && !_fetchingUserIds.contains(id))
+        .toList();
+    _fetchingUserIds.addAll(pendingIds);
+    for (var start = 0; start < pendingIds.length; start += 30) {
+      final end =
+          start + 30 < pendingIds.length ? start + 30 : pendingIds.length;
+      final batch = pendingIds.sublist(start, end);
       try {
         final snapshot = await FirebaseReference.mothers
             .where(FieldPath.documentId, whereIn: batch)
@@ -258,9 +309,10 @@ class EmergencyAssessmentsController extends GetxController {
           _loadedUserIds.add(doc.id);
         }
       } catch (error) {
-        FirebaseError.handle(error);
+        if (!isClosed) FirebaseError.handle(error);
       }
     }
+    _fetchingUserIds.removeAll(pendingIds);
   }
 
   String statusLabel(String status) {

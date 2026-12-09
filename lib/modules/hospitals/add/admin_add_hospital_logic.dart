@@ -11,6 +11,7 @@ import '../../../core/firebase/firebase_reference.dart';
 import '../../../core/routes/route_helper.dart';
 import '../../../shared/utils/firebase_error.dart';
 import '../../../shared/utils/toast.dart';
+import '../../../shared/utils/country_format.dart';
 
 class AdminAddHospitalLogic extends GetxController {
   final formKey = GlobalKey<FormState>();
@@ -30,8 +31,7 @@ class AdminAddHospitalLogic extends GetxController {
   bool isApproved = false;
   bool hasEmergencyCare = false;
   bool hasMaternityServices = true;
-  bool hasMaternalAndNewbornMonitoring = true;
-  bool hasVaccinationServices = true;
+  bool hasMaternalAndNewbornMonitoring = false;
   bool isSubmitting = false;
 
   // CSV Batch Upload variables
@@ -84,11 +84,6 @@ class AdminAddHospitalLogic extends GetxController {
     update();
   }
 
-  void setHasVaccinationServices(bool value) {
-    hasVaccinationServices = value;
-    update();
-  }
-
   void autoFillCoordinates() {
     latitudeController.text = "11.0663";
     longitudeController.text = "7.6996";
@@ -104,10 +99,10 @@ class AdminAddHospitalLogic extends GetxController {
   Future<void> downloadSampleCsv(BuildContext context) async {
     try {
       const sampleContent =
-          "name,type,phoneNumber,email,address,district,stateValue,countryValue,latitude,longitude,status,hasEmergencyCare,hasMaternityServices,hasMaternalAndNewbornMonitoring,hasVaccinationServices\n"
-          "Gambo Sawaba General Hospital,Hospitals,+2348031234567,info@gambosawaba.org,Musa Yar Adua Street,Koforidua,Kaduna State,🇳🇬 Nigeria,11.0663,7.6996,true,true,true,true,true\n"
-          "Zaria Maternity Clinic,Primary Health Centers,+2348098765432,contact@zariamaternity.org,Tudun Wada,Zaria,Kaduna State,🇳🇬 Nigeria,11.0821,7.7214,true,true,true,true,true\n"
-          "Anchau Primary Health Center,Dispensary,+2348021112233,,Market Road,Anchau,Kaduna State,🇳🇬 Nigeria,10.9500,7.8500,true,false,true,true,true\n";
+          "name,type,phoneNumber,email,address,district,stateValue,countryValue,latitude,longitude,status,hasEmergencyCare,hasMaternityServices,hasMaternalAndNewbornMonitoring\n"
+          "Gambo Sawaba General Hospital,Hospitals,+2348031234567,info@gambosawaba.org,Musa Yar Adua Street,Koforidua,Kaduna State,🇳🇬 Nigeria,11.0663,7.6996,true,true,true,true\n"
+          "Zaria Maternity Clinic,Primary Health Centers,+2348098765432,contact@zariamaternity.org,Tudun Wada,Zaria,Kaduna State,🇳🇬 Nigeria,11.0821,7.7214,true,true,true,true\n"
+          "Anchau Primary Health Center,Dispensary,+2348021112233,,Market Road,Anchau,Kaduna State,🇳🇬 Nigeria,10.9500,7.8500,true,false,true,true\n";
 
       final bytes = Uint8List.fromList(utf8.encode(sampleContent));
 
@@ -239,8 +234,6 @@ class AdminAddHospitalLogic extends GetxController {
               col.contains('newborn') ||
               col.contains('monitoring')) {
             headerMap['hasMaternalAndNewbornMonitoring'] = i;
-          } else if (col.contains('vaccin') || col.contains('immun')) {
-            headerMap['hasVaccinationServices'] = i;
           }
         }
       }
@@ -291,7 +284,7 @@ class AdminAddHospitalLogic extends GetxController {
   }
 
   Future<void> uploadCsvHospitalsToFirebase(BuildContext context) async {
-    if (parsedCsvHospitals.isEmpty) return;
+    if (parsedCsvHospitals.isEmpty || isUploadingCsv) return;
 
     isUploadingCsv = true;
     update();
@@ -355,7 +348,7 @@ class AdminAddHospitalLogic extends GetxController {
     final address = getValue("address", 4);
     final district = getValue("district", 5);
     final state = getValue("stateValue", 6);
-    final country = getValue("countryValue", 7);
+    final country = CountryFormat.format(getValue("countryValue", 7));
     final latStr = getValue("latitude", 8);
     final lngStr = getValue("longitude", 9);
     final statusStr = getValue("status", 10);
@@ -364,8 +357,7 @@ class AdminAddHospitalLogic extends GetxController {
     final double lng = double.tryParse(lngStr) ?? 0.0;
 
     final statusVal = statusStr.toLowerCase();
-    final bool status = statusVal.isEmpty ||
-        statusVal == "true" ||
+    final bool status = statusVal == "true" ||
         statusVal == "yes" ||
         statusVal == "1" ||
         statusVal == "approved";
@@ -389,13 +381,6 @@ class AdminAddHospitalLogic extends GetxController {
         monitoringVal == "yes" ||
         monitoringVal == "1";
 
-    final vaccinationVal =
-        getValue("hasVaccinationServices", 14).toLowerCase();
-    final bool hasVaccinationServices = vaccinationVal.isEmpty ||
-        vaccinationVal == "true" ||
-        vaccinationVal == "yes" ||
-        vaccinationVal == "1";
-
     final currentUid =
         FirebaseReference.firebaseAuth.currentUser?.uid ?? "ADMIN-PORTAL";
 
@@ -415,7 +400,6 @@ class AdminAddHospitalLogic extends GetxController {
       "hasEmergencyCare": hasEmergencyCare,
       "hasMaternityServices": hasMaternityServices,
       "hasMaternalAndNewbornMonitoring": hasMaternalAndNewbornMonitoring,
-      "hasVaccinationServices": hasVaccinationServices,
       "submittedBy": currentUid,
       "createdAt": FieldValue.serverTimestamp(),
       "submittedAt": FieldValue.serverTimestamp(),
@@ -472,7 +456,7 @@ class AdminAddHospitalLogic extends GetxController {
   }
 
   Future<void> submitForm(BuildContext context) async {
-    if (!formKey.currentState!.validate()) {
+    if (isSubmitting || !(formKey.currentState?.validate() ?? false)) {
       return;
     }
 
@@ -492,7 +476,7 @@ class AdminAddHospitalLogic extends GetxController {
         "address": addressController.text.trim(),
         "district": districtController.text.trim(),
         "stateValue": stateController.text.trim(),
-        "countryValue": countryController.text.trim(),
+        "countryValue": CountryFormat.format(countryController.text),
         "latitude": lat,
         "longitude": lng,
         "location": GeoPoint(lat, lng),
@@ -500,7 +484,6 @@ class AdminAddHospitalLogic extends GetxController {
         "hasEmergencyCare": hasEmergencyCare,
         "hasMaternityServices": hasMaternityServices,
         "hasMaternalAndNewbornMonitoring": hasMaternalAndNewbornMonitoring,
-        "hasVaccinationServices": hasVaccinationServices,
         "submittedBy":
             FirebaseReference.firebaseAuth.currentUser?.uid ?? "ADMIN-PORTAL",
         "createdAt": FieldValue.serverTimestamp(),

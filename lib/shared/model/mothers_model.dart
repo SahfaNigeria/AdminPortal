@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../utils/country_format.dart';
 
 class MothersModel {
   final String address;
@@ -33,16 +34,21 @@ class MothersModel {
     required this.villageTown,
   });
 
-  static String _countryValue(dynamic countryValue, dynamic country, [dynamic defaultCountry, dynamic nationality, dynamic countryName]) {
-    final val1 = countryValue?.toString().trim() ?? '';
-    if (val1.isNotEmpty) return val1;
-    final val2 = country?.toString().trim() ?? '';
-    if (val2.isNotEmpty) return val2;
-    final val3 = defaultCountry?.toString().trim() ?? '';
-    if (val3.isNotEmpty) return val3;
-    final val4 = nationality?.toString().trim() ?? '';
-    if (val4.isNotEmpty) return val4;
-    return countryName?.toString().trim() ?? '';
+  static String _stringValue(dynamic value) {
+    return value?.toString().trim() ?? '';
+  }
+
+  static String _countryValue(dynamic countryValue, dynamic country,
+      [dynamic defaultCountry, dynamic nationality, dynamic countryName]) {
+    final val1 = _stringValue(countryValue);
+    if (val1.isNotEmpty) return CountryFormat.format(val1);
+    final val2 = _stringValue(country);
+    if (val2.isNotEmpty) return CountryFormat.format(val2);
+    final val3 = _stringValue(defaultCountry);
+    if (val3.isNotEmpty) return CountryFormat.format(val3);
+    final val4 = _stringValue(nationality);
+    if (val4.isNotEmpty) return CountryFormat.format(val4);
+    return CountryFormat.format(_stringValue(countryName));
   }
 
   // Convert Firestore document to Model
@@ -52,8 +58,8 @@ class MothersModel {
     final data = doc.data() ?? {};
 
     return MothersModel(
-      address: data['address'] ?? '',
-      cityValue: data['cityValue'] ?? '',
+      address: _stringValue(data['address']),
+      cityValue: _stringValue(data['cityValue']),
       countryValue: _countryValue(
         data['countryValue'],
         data['country'],
@@ -72,16 +78,18 @@ class MothersModel {
                           data['createdAt'] as int,
                         )
                       : null,
-      dateOfBirth: data['dateOfBirth'] ?? '',
-      email: data['email'] ?? '',
-      fullName: data['full name'] ?? '',
-      hospital: data['hospital'] ?? '',
-      motherId: data['motherId'] ?? doc.id,
-      phoneNumber: data['phone number'] ?? '',
-      profileImage: data['profileImage'] ?? '',
-      profileImageType: data['profileImageType'] ?? '',
-      stateValue: data['stateValue'] ?? '',
-      villageTown: data['villageTown'] ?? '',
+      dateOfBirth: _stringValue(data['dateOfBirth']),
+      email: _stringValue(data['email']),
+      fullName: _stringValue(data['full name']),
+      hospital: _stringValue(data['hospital']),
+      motherId: _stringValue(data['motherId']).isNotEmpty
+          ? _stringValue(data['motherId'])
+          : doc.id,
+      phoneNumber: _stringValue(data['phone number']),
+      profileImage: _stringValue(data['profileImage']),
+      profileImageType: _stringValue(data['profileImageType']),
+      stateValue: _stringValue(data['stateValue']),
+      villageTown: _stringValue(data['villageTown']),
     );
   }
 
@@ -111,8 +119,8 @@ class MothersModel {
     String? id,
   }) {
     return MothersModel(
-      address: json['address'] ?? '',
-      cityValue: json['cityValue'] ?? '',
+      address: _stringValue(json['address']),
+      cityValue: _stringValue(json['cityValue']),
       countryValue: _countryValue(
         json['countryValue'],
         json['country'],
@@ -131,16 +139,18 @@ class MothersModel {
                           json['createdAt'] as int,
                         )
                       : null,
-      dateOfBirth: json['dateOfBirth'] ?? '',
-      email: json['email'] ?? '',
-      fullName: json['full name'] ?? '',
-      hospital: json['hospital'] ?? '',
-      motherId: json['motherId'] ?? id ?? '',
-      phoneNumber: json['phone number'] ?? '',
-      profileImage: json['profileImage'] ?? '',
-      profileImageType: json['profileImageType'] ?? '',
-      stateValue: json['stateValue'] ?? '',
-      villageTown: json['villageTown'] ?? '',
+      dateOfBirth: _stringValue(json['dateOfBirth']),
+      email: _stringValue(json['email']),
+      fullName: _stringValue(json['full name']),
+      hospital: _stringValue(json['hospital']),
+      motherId: _stringValue(json['motherId']).isNotEmpty
+          ? _stringValue(json['motherId'])
+          : _stringValue(id),
+      phoneNumber: _stringValue(json['phone number']),
+      profileImage: _stringValue(json['profileImage']),
+      profileImageType: _stringValue(json['profileImageType']),
+      stateValue: _stringValue(json['stateValue']),
+      villageTown: _stringValue(json['villageTown']),
     );
   }
 }

@@ -87,7 +87,8 @@ class ContentsPage extends GetView<ContentController> {
             // Overview Statistics Section
             DashBoardSectionWidget(
               title: "Content Overview",
-              subtitle: "Overview of platform learning resources and statistics",
+              subtitle:
+                  "Overview of platform learning resources and statistics",
               icon: FontAwesomeIcons.bookOpen,
               child: Obx(() {
                 return ResponsiveArrangementWidget(
@@ -99,7 +100,8 @@ class ContentsPage extends GetView<ContentController> {
                       value: controller.totalCount,
                       icon: FontAwesomeIcons.layerGroup,
                       accentColor: AppColors.primary,
-                      onTap: () => controller.selectedStatusFilter.value = 'All',
+                      onTap: () =>
+                          controller.selectedStatusFilter.value = 'All',
                     ),
                     StatisticsCardWidget(
                       title: "Active Items",
@@ -107,7 +109,8 @@ class ContentsPage extends GetView<ContentController> {
                       value: controller.activeCount,
                       icon: FontAwesomeIcons.circleCheck,
                       accentColor: const Color(0xFF10B981),
-                      onTap: () => controller.selectedStatusFilter.value = 'Active',
+                      onTap: () =>
+                          controller.selectedStatusFilter.value = 'Active',
                     ),
                     StatisticsCardWidget(
                       title: "Inactive Items",
@@ -115,7 +118,8 @@ class ContentsPage extends GetView<ContentController> {
                       value: controller.inactiveCount,
                       icon: FontAwesomeIcons.circlePause,
                       accentColor: const Color(0xFFF59E0B),
-                      onTap: () => controller.selectedStatusFilter.value = 'Inactive',
+                      onTap: () =>
+                          controller.selectedStatusFilter.value = 'Inactive',
                     ),
                     StatisticsCardWidget(
                       title: "Modules",
@@ -179,7 +183,8 @@ class ContentsPage extends GetView<ContentController> {
                           child: CustomSearchTextField(
                             fieldTitle: "Content (title, paragraph, module...)",
                             controller: controller.searchController,
-                            onChanged: (val) => controller.searchQuery.value = val,
+                            onChanged: (val) =>
+                                controller.searchQuery.value = val,
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -291,7 +296,8 @@ class ContentsPage extends GetView<ContentController> {
                           runSpacing: 8,
                           children: controller.supportedLanguages.map((lang) {
                             final isSelected =
-                                controller.selectedPreviewLanguage.value == lang;
+                                controller.selectedPreviewLanguage.value ==
+                                    lang;
                             return InkWell(
                               onTap: () {
                                 controller.selectedPreviewLanguage.value = lang;
@@ -410,15 +416,7 @@ class ContentsPage extends GetView<ContentController> {
                             : 'Published guidance and resources will appear here.',
                         icon: FontAwesomeIcons.bookOpenReader,
                         actionLabel: hasFilters ? 'Reset Filters' : null,
-                        onAction: hasFilters
-                            ? () {
-                                controller.searchController.clear();
-                                controller.searchQuery.value = '';
-                                controller.selectedModuleFilter.value = 'All';
-                                controller.selectedTypeFilter.value = 'All';
-                                controller.selectedStatusFilter.value = 'All';
-                              }
-                            : null,
+                        onAction: hasFilters ? controller.clearFilters : null,
                       );
                     }
 
@@ -429,13 +427,17 @@ class ContentsPage extends GetView<ContentController> {
                       itemBuilder: (context, index) {
                         final content = list[index];
                         return _ContentExpandableTile(
-                          key: ValueKey("content-${content.id}-$currentPreviewLang"),
+                          key: ValueKey(
+                              "content-${content.id}-$currentPreviewLang"),
                           content: content,
                           previewLang: currentPreviewLang,
                           languageNames: controller.languageNames,
-                          onEdit: () => _openAddEditDialog(context, content: content),
-                          onToggleActive: () => controller.toggleActiveStatus(content),
-                          onDelete: () => controller.deleteContent(content, context),
+                          onEdit: () =>
+                              _openAddEditDialog(context, content: content),
+                          onToggleActive: () =>
+                              controller.toggleActiveStatus(content),
+                          onDelete: () =>
+                              controller.deleteContent(content, context),
                         );
                       },
                     );
@@ -508,9 +510,8 @@ class ContentsPage extends GetView<ContentController> {
                 child: FaIcon(
                   FontAwesomeIcons.chevronDown,
                   size: 11,
-                  color: isSelected
-                      ? AppColors.primary
-                      : AppColors.textSecondary,
+                  color:
+                      isSelected ? AppColors.primary : AppColors.textSecondary,
                 ),
               ),
               dropdownColor: AppColors.surface,
@@ -603,9 +604,7 @@ class _ContentExpandableTile extends StatelessWidget {
     final String fallbackTitle = content.getTitle('en');
     final String displayTitle = langTitle.isNotEmpty
         ? langTitle
-        : (fallbackTitle.isNotEmpty
-            ? fallbackTitle
-            : 'Untranslated Content');
+        : (fallbackTitle.isNotEmpty ? fallbackTitle : 'Untranslated Content');
     final String langLabel =
         languageNames[previewLang] ?? previewLang.toUpperCase();
     final langs = content.configuredLanguages;
@@ -790,35 +789,40 @@ class _ContentExpandableTile extends StatelessWidget {
                 : (content.getFirstParagraph('en').isNotEmpty
                     ? '${content.getFirstParagraph('en')}\n\n[Showing English fallback - missing $langLabel translation]'
                     : '[No description content available for $langLabel]'),
-            accentColor:
-                langFirst.isNotEmpty ? AppColors.primary : Colors.amber.shade900,
+            accentColor: langFirst.isNotEmpty
+                ? AppColors.primary
+                : Colors.amber.shade900,
             isFallback: langFirst.isEmpty,
           ),
           const SizedBox(height: 10),
 
           // Paragraph 2
-          if (langSec.isNotEmpty || content.getSecParagraph('en').isNotEmpty) ...[
+          if (langSec.isNotEmpty ||
+              content.getSecParagraph('en').isNotEmpty) ...[
             _buildParagraphCard(
               title: 'Second Paragraph ($langLabel)',
               content: langSec.isNotEmpty
                   ? langSec
                   : '${content.getSecParagraph('en')}\n\n[Showing English fallback - missing $langLabel translation]',
-              accentColor:
-                  langSec.isNotEmpty ? const Color(0xFF4F46E5) : Colors.amber.shade900,
+              accentColor: langSec.isNotEmpty
+                  ? const Color(0xFF4F46E5)
+                  : Colors.amber.shade900,
               isFallback: langSec.isEmpty,
             ),
             const SizedBox(height: 10),
           ],
 
           // Paragraph 3
-          if (langThird.isNotEmpty || content.getThirdParagraph('en').isNotEmpty) ...[
+          if (langThird.isNotEmpty ||
+              content.getThirdParagraph('en').isNotEmpty) ...[
             _buildParagraphCard(
               title: 'Third Paragraph ($langLabel)',
               content: langThird.isNotEmpty
                   ? langThird
                   : '${content.getThirdParagraph('en')}\n\n[Showing English fallback - missing $langLabel translation]',
-              accentColor:
-                  langThird.isNotEmpty ? const Color(0xFF0EA5E9) : Colors.amber.shade900,
+              accentColor: langThird.isNotEmpty
+                  ? const Color(0xFF0EA5E9)
+                  : Colors.amber.shade900,
               isFallback: langThird.isEmpty,
             ),
             const SizedBox(height: 10),
@@ -845,7 +849,8 @@ class _ContentExpandableTile extends StatelessWidget {
                 children: ['en', 'fr', 'pt', 'sw'].map((langCode) {
                   final hasLang = langs.contains(langCode);
                   final isCurrentPreview = langCode == previewLang;
-                  final langLabel = languageNames[langCode] ?? langCode.toUpperCase();
+                  final langLabel =
+                      languageNames[langCode] ?? langCode.toUpperCase();
 
                   return Container(
                     padding: const EdgeInsets.symmetric(
@@ -1139,8 +1144,7 @@ class _AddEditContentDialog extends StatelessWidget {
 
                     // Language Selector Tabs
                     Obx(() {
-                      final currentLang =
-                          controller.selectedFormLanguage.value;
+                      final currentLang = controller.selectedFormLanguage.value;
                       return Wrap(
                         spacing: 8,
                         runSpacing: 8,
@@ -1172,7 +1176,8 @@ class _AddEditContentDialog extends StatelessWidget {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   AppText(
-                                    text: controller.languageNames[lang] ?? lang,
+                                    text:
+                                        controller.languageNames[lang] ?? lang,
                                     size: 13,
                                     fontWeight: isSelected
                                         ? FontWeight.bold

@@ -6,6 +6,7 @@ import 'package:jambomama_nigeria_admin_portal/core/theme/colors.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/app_text.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/auth_text_field.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/empty_state_widget.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/utils/country_format.dart';
 import 'package:material_ui/material_ui.dart';
 
 final CountryService _countryService = CountryService();
@@ -87,9 +88,9 @@ class _CountrySelectionWidgetState extends State<CountrySelectionWidget> {
     );
     if (country != null) {
       if (widget.controller != null) {
-        widget.controller!.text = country.name;
+        widget.controller!.text = CountryFormat.format(country.name);
       }
-      widget.onChanged?.call(country.name);
+      widget.onChanged?.call(CountryFormat.format(country.name));
     }
   }
 
@@ -97,10 +98,10 @@ class _CountrySelectionWidgetState extends State<CountrySelectionWidget> {
   Widget build(BuildContext context) {
     final countryName = widget.selectedCountry ?? widget.controller?.text;
     final countryCode = (countryName != null && countryName.isNotEmpty)
-        ? _countryService.findByName(countryName)?.countryCode
+        ? _countryService
+            .findByName(CountryFormat.stripFlag(countryName))
+            ?.countryCode
         : null;
-
-    final String flag = countryCode != null ? countryFlag(countryCode) : '🌍';
 
     return AuthTextField(
       fieldTitle: widget.fieldTitle,
@@ -114,7 +115,8 @@ class _CountrySelectionWidgetState extends State<CountrySelectionWidget> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(flag, style: const TextStyle(fontSize: 18)),
+            if (countryCode == null)
+              const Text('🌍', style: TextStyle(fontSize: 18)),
           ],
         ),
       ),
@@ -286,8 +288,8 @@ class _CountryPickerDialogState extends State<CountryPickerDialog> {
                       separatorBuilder: (_, __) => const SizedBox(height: 4),
                       itemBuilder: (context, index) {
                         final country = countries[index];
-                        final isSelected =
-                            country.name == widget.selectedCountry;
+                        final isSelected = CountryFormat.format(country.name) ==
+                            CountryFormat.format(widget.selectedCountry);
                         return Material(
                           color: isSelected
                               ? AppColors.primary.withValues(alpha: 0.08)
