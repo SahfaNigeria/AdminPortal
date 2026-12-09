@@ -8,6 +8,7 @@ import 'package:jambomama_nigeria_admin_portal/shared/widgets/country_count_filt
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_app_button.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_circular_progress_indicator.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_search_text_field.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/widgets/empty_state_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/responsive_arrangement_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/statistics_card_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/users_expandable_widget.dart';
@@ -200,11 +201,19 @@ class HealthProfessionalTab extends GetView<HealthProfessionalController> {
                 ? controller.filteredHealthProfessionals
                 : controller.allHealthProfessionals;
             if (professionals.isEmpty) {
-              return const Center(
-                child: AppText(
-                  text: "No health professionals found.",
-                  size: 18,
-                ),
+              final bool isFiltered = controller.isSearchActive.value;
+              return EmptyStateWidget(
+                title: isFiltered
+                    ? 'No Matching Health Professionals'
+                    : 'No Health Professionals',
+                message: isFiltered
+                    ? 'No health professionals match your current search criteria or filter.'
+                    : 'There are currently no registered health professionals in the system.',
+                icon: isFiltered
+                    ? FontAwesomeIcons.magnifyingGlass
+                    : FontAwesomeIcons.userNurse,
+                actionLabel: isFiltered ? 'Clear filters' : null,
+                onAction: isFiltered ? () => controller.clearFilter() : null,
               );
             }
             return ListView.builder(

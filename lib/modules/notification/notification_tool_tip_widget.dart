@@ -3,7 +3,7 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/colors.dart';
-import '../../shared/widgets/app_text.dart';
+import '../../shared/widgets/empty_state_widget.dart';
 import '../../shared/widgets/custom_circular_progress_indicator.dart';
 import 'notification_tool_tip_widget_controller.dart';
 
@@ -170,11 +170,10 @@ class NotificationToolTipWidget
                   if (controller.filteredNotifications.isEmpty) {
                     return const SizedBox(
                       height: 180,
-                      child: Center(
-                        child: AppText(
-                          text: 'No notifications',
-                          color: AppColors.textSecondary,
-                        ),
+                      child: EmptyStateWidget(
+                        message: 'No notifications at this time',
+                        icon: FontAwesomeIcons.bell,
+                        compact: true,
                       ),
                     );
                   }

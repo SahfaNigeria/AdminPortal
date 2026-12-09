@@ -12,6 +12,7 @@ import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_responsive_
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_search_text_field.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_single_child_scroll_view.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/dash_board_section_widget.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/widgets/empty_state_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/responsive_arrangement_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/statistics_card_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/users_expandable_widget.dart';
@@ -351,14 +352,21 @@ class HospitalsPage extends GetView<HospitalPageController> {
 
                         final hospitals = controller.displayHospitals;
                         if (hospitals.isEmpty) {
-                          return Center(
-                            child: AppText(
-                              text: controller.isSearchActive
-                                  ? "No health facilities match your filter or search."
-                                  : "No health facilities found.",
-                              size: 16,
-                              color: AppColors.textSecondary,
-                            ),
+                          final bool isFiltered = controller.isSearchActive;
+                          return EmptyStateWidget(
+                            title: isFiltered
+                                ? 'No Matching Facilities'
+                                : 'No Health Facilities',
+                            message: isFiltered
+                                ? 'No health facilities match your current search query or filter.'
+                                : 'No health facilities or hospitals have been registered yet.',
+                            icon: isFiltered
+                                ? FontAwesomeIcons.magnifyingGlass
+                                : FontAwesomeIcons.hospital,
+                            actionLabel: isFiltered ? 'Reset filters' : null,
+                            onAction: isFiltered
+                                ? () => controller.resetFilters()
+                                : null,
                           );
                         }
 

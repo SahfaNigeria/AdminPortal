@@ -8,6 +8,7 @@ import 'package:jambomama_nigeria_admin_portal/shared/widgets/country_count_filt
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_app_button.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_circular_progress_indicator.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_search_text_field.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/widgets/empty_state_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/responsive_arrangement_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/statistics_card_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/users_expandable_widget.dart';
@@ -198,8 +199,19 @@ class MothersTab extends GetView<MothersController> {
                 ? controller.filteredMothers
                 : controller.allMothers;
             if (mothers.isEmpty) {
-              return const Center(
-                child: AppText(text: "No mothers found.", size: 18),
+              final bool isFiltered = controller.isSearchActive.value;
+              return EmptyStateWidget(
+                title: isFiltered
+                    ? 'No Matching Mothers'
+                    : 'No Mothers Registered',
+                message: isFiltered
+                    ? 'No mother profiles match your search query or country filter.'
+                    : 'There are currently no registered mothers in the system.',
+                icon: isFiltered
+                    ? FontAwesomeIcons.magnifyingGlass
+                    : FontAwesomeIcons.personBreastfeeding,
+                actionLabel: isFiltered ? 'Clear filters' : null,
+                onAction: isFiltered ? () => controller.clearFilters() : null,
               );
             }
             return ListView.builder(

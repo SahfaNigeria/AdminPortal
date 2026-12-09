@@ -15,6 +15,7 @@ import '../../shared/widgets/custom_app_button.dart';
 import '../../shared/widgets/custom_circle_avatar_widget.dart';
 import '../../shared/widgets/custom_circular_progress_indicator.dart';
 import '../../shared/widgets/custom_responsive_builder.dart';
+import '../../shared/widgets/empty_state_widget.dart';
 import '../../shared/widgets/dashboard_container_widget.dart';
 import 'admin_profile_controller.dart';
 
@@ -588,10 +589,15 @@ class AdminProfilePage extends GetView<AdminProfileController> {
                                   }).toList(),
                                 )
                               else
-                                const AppText(
-                                  text: "No module permissions assigned",
-                                  size: 13,
-                                  color: AppColors.textSecondary,
+                                const Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: EmptyStateWidget(
+                                    message: "No module permissions assigned",
+                                    icon: FontAwesomeIcons.shieldHalved,
+                                    compact: true,
+                                    padding: EdgeInsets.symmetric(
+                                        vertical: 12, horizontal: 16),
+                                  ),
                                 ),
 
                               const SizedBox(height: 20),
@@ -705,10 +711,15 @@ class AdminProfilePage extends GetView<AdminProfileController> {
                                   ),
                                 )
                               else
-                                const AppText(
-                                  text: "No country access assigned",
-                                  size: 13,
-                                  color: AppColors.textSecondary,
+                                const Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: EmptyStateWidget(
+                                    message: "No country access assigned",
+                                    icon: FontAwesomeIcons.globe,
+                                    compact: true,
+                                    padding: EdgeInsets.symmetric(
+                                        vertical: 12, horizontal: 16),
+                                  ),
                                 ),
 
                               const SizedBox(height: 32),

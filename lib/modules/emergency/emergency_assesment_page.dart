@@ -10,6 +10,7 @@ import '../../shared/widgets/custom_responsive_builder.dart';
 import '../../shared/widgets/dash_board_section_widget.dart';
 import '../../shared/widgets/custom_search_text_field.dart';
 import '../../shared/widgets/custom_circular_progress_indicator.dart';
+import '../../shared/widgets/empty_state_widget.dart';
 import '../../shared/widgets/statistics_card_widget.dart';
 import '../../shared/widgets/copy_to_clipboard_widget.dart';
 import 'emergency_assessments_controller.dart';
@@ -201,39 +202,19 @@ class EmergencyAssessmentPage extends GetView<EmergencyAssessmentsController> {
       final hasFilters = controller.searchQuery.value.trim().isNotEmpty ||
           controller.selectedStatusFilter.value != 'All';
       return SizedBox(
-        height: 260,
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              FaIcon(
-                hasFilters
-                    ? FontAwesomeIcons.magnifyingGlass
-                    : FontAwesomeIcons.heartPulse,
-                color: AppColors.textSecondary.withValues(alpha: 0.55),
-                size: 28,
-              ),
-              const SizedBox(height: 12),
-              AppText(
-                text: hasFilters
-                    ? 'No reports match your search.'
-                    : 'No emergency reports yet.',
-                color: AppColors.textSecondary,
-                textAlign: TextAlign.center,
-              ),
-              if (hasFilters) ...[
-                const SizedBox(height: 8),
-                TextButton(
-                  onPressed: controller.clearFilters,
-                  child: const AppText(
-                    text: 'Clear filters',
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ],
-          ),
+        height: 280,
+        child: EmptyStateWidget(
+          title: hasFilters
+              ? 'No Matching Emergency Reports'
+              : 'No Emergency Reports',
+          message: hasFilters
+              ? 'No emergency reports match your current search query or filter.'
+              : 'No emergency assessments or reports have been submitted yet.',
+          icon: hasFilters
+              ? FontAwesomeIcons.magnifyingGlass
+              : FontAwesomeIcons.triangleExclamation,
+          actionLabel: hasFilters ? 'Clear filters' : null,
+          onAction: hasFilters ? controller.clearFilters : null,
         ),
       );
     }
@@ -613,10 +594,11 @@ class EmergencyAssessmentPage extends GetView<EmergencyAssessmentsController> {
     if (symptoms.isEmpty) {
       return const Align(
         alignment: Alignment.centerLeft,
-        child: AppText(
-          text: 'No symptoms were recorded.',
-          size: 12,
-          color: AppColors.textSecondary,
+        child: EmptyStateWidget(
+          message: 'No symptoms were recorded.',
+          icon: FontAwesomeIcons.notesMedical,
+          compact: true,
+          padding: EdgeInsets.symmetric(vertical: 8, horizontal: 12),
         ),
       );
     }

@@ -12,6 +12,7 @@ import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_app_button.
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_circular_progress_indicator.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_search_text_field.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/country_selection_widget.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/widgets/empty_state_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/responsive_arrangement_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/statistics_card_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/users_expandable_widget.dart';
@@ -229,13 +230,22 @@ class AdminsTab extends GetView<AdminsController> {
 
             final admins = controller.filteredAdmins;
             if (admins.isEmpty) {
-              return Center(
-                child: AppText(
-                  text: controller.searchQuery.value.isEmpty
-                      ? 'No admins found.'
-                      : 'No admins match your search.',
-                  size: 18,
-                ),
+              final bool isSearching =
+                  controller.searchQuery.value.trim().isNotEmpty;
+              return EmptyStateWidget(
+                title: isSearching
+                    ? 'No Matching Admins'
+                    : 'No Administrators Found',
+                message: isSearching
+                    ? 'No administrator accounts match your search query.'
+                    : 'There are currently no registered administrator accounts.',
+                icon: isSearching
+                    ? FontAwesomeIcons.magnifyingGlass
+                    : FontAwesomeIcons.userShield,
+                actionLabel: isSearching ? 'Clear search' : null,
+                onAction: isSearching
+                    ? () => controller.searchQuery.value = ''
+                    : null,
               );
             }
 
@@ -882,15 +892,10 @@ class _AdminCountryAssignmentSectionState
               border: Border.all(color: const Color(0xFFE9E9EC)),
             ),
             child: countries.isEmpty
-                ? const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(16),
-                      child: AppText(
-                        text: 'No matching countries',
-                        size: 12,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
+                ? const EmptyStateWidget(
+                    message: 'No matching countries',
+                    icon: FontAwesomeIcons.earthAfrica,
+                    compact: true,
                   )
                 : ListView.separated(
                     shrinkWrap: true,

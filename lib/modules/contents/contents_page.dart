@@ -12,6 +12,7 @@ import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_expandable_
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_responsive_builder.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_search_text_field.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/dash_board_section_widget.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/widgets/empty_state_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/responsive_arrangement_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/statistics_card_widget.dart';
 import 'package:material_ui/material_ui.dart';
@@ -363,55 +364,19 @@ class ContentsPage extends GetView<ContentController> {
                         controller.selectedPreviewLanguage.value;
 
                     if (list.isEmpty) {
-                      return Padding(
-                        padding: const EdgeInsets.all(48),
-                        child: Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(20),
-                                decoration: BoxDecoration(
-                                  color: AppColors.primary.withValues(alpha: 0.08),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const FaIcon(
-                                  FontAwesomeIcons.bookOpenReader,
-                                  size: 40,
-                                  color: AppColors.primary,
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              const AppText(
-                                text: 'No contents found',
-                                size: 18,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.textPrimary,
-                              ),
-                              const SizedBox(height: 6),
-                              const AppText(
-                                text:
-                                    'Try adjusting your search keywords or resetting your filter options.',
-                                size: 13,
-                                color: AppColors.textSecondary,
-                              ),
-                              const SizedBox(height: 16),
-                              CustomAppButton(
-                                onTap: () {
-                                  controller.searchController.clear();
-                                  controller.searchQuery.value = '';
-                                  controller.selectedModuleFilter.value = 'All';
-                                  controller.selectedTypeFilter.value = 'All';
-                                  controller.selectedStatusFilter.value = 'All';
-                                },
-                                color: Colors.grey.shade200,
-                                textColor: AppColors.textPrimary,
-                                title: "Reset Filters",
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ],
-                          ),
-                        ),
+                      return EmptyStateWidget(
+                        title: 'No Contents Found',
+                        message:
+                            'Try adjusting your search keywords or resetting your filter options.',
+                        icon: FontAwesomeIcons.bookOpenReader,
+                        actionLabel: 'Reset Filters',
+                        onAction: () {
+                          controller.searchController.clear();
+                          controller.searchQuery.value = '';
+                          controller.selectedModuleFilter.value = 'All';
+                          controller.selectedTypeFilter.value = 'All';
+                          controller.selectedStatusFilter.value = 'All';
+                        },
                       );
                     }
 

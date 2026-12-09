@@ -5,6 +5,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:jambomama_nigeria_admin_portal/core/theme/colors.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/app_text.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/auth_text_field.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/widgets/empty_state_widget.dart';
 import 'package:material_ui/material_ui.dart';
 
 final CountryService _countryService = CountryService();
@@ -274,23 +275,10 @@ class _CountryPickerDialogState extends State<CountryPickerDialog> {
             ),
             Expanded(
               child: countries.isEmpty
-                  ? const Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.search_off_rounded,
-                            size: 30,
-                            color: AppColors.textSecondary,
-                          ),
-                          SizedBox(height: 8),
-                          AppText(
-                            text: 'No matching countries',
-                            size: 13,
-                            color: AppColors.textSecondary,
-                          ),
-                        ],
-                      ),
+                  ? const EmptyStateWidget(
+                      message: 'No matching countries',
+                      icon: FontAwesomeIcons.earthAfrica,
+                      compact: true,
                     )
                   : ListView.separated(
                       padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
