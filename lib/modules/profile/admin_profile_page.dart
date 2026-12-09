@@ -594,6 +594,123 @@ class AdminProfilePage extends GetView<AdminProfileController> {
                                   color: AppColors.textSecondary,
                                 ),
 
+                              const SizedBox(height: 20),
+
+                              // Assigned Countries Section
+                              const AppText(
+                                text: "ASSIGNED COUNTRIES & SCOPE",
+                                size: 11,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textSecondary,
+                              ),
+                              const SizedBox(height: 8),
+
+                              if (admin?.isSuperAdmin ?? false)
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: Colors.blue.withValues(alpha: 0.06),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: Colors.blue.withValues(alpha: 0.2),
+                                    ),
+                                  ),
+                                  child: const Row(
+                                    children: [
+                                      FaIcon(
+                                        FontAwesomeIcons.globe,
+                                        size: 14,
+                                        color: Colors.blue,
+                                      ),
+                                      SizedBox(width: 8),
+                                      Expanded(
+                                        child: AppText(
+                                          text:
+                                              "Super Admin — Unrestricted access to all countries",
+                                          size: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: Colors.blue,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              else if (admin?.assignedCountries.isNotEmpty ?? false)
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: admin!.assignedCountries.map((country) {
+                                    return Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 12, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.primary
+                                            .withValues(alpha: 0.08),
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(
+                                          color: AppColors.primary
+                                              .withValues(alpha: 0.3),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const FaIcon(
+                                            FontAwesomeIcons.earthAfrica,
+                                            size: 11,
+                                            color: AppColors.primary,
+                                          ),
+                                          const SizedBox(width: 6),
+                                          AppText(
+                                            text: country,
+                                            size: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppColors.primary,
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  }).toList(),
+                                )
+                              else if (admin?.country?.trim().isNotEmpty ?? false)
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF7F7F8),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: const Color(0xFFE4E4E7),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const FaIcon(
+                                        FontAwesomeIcons.circleInfo,
+                                        size: 14,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: AppText(
+                                          text:
+                                              "No explicit country assignments. Defaulting to registration country: ${admin!.country!.trim()}",
+                                          size: 12,
+                                          fontWeight: FontWeight.w500,
+                                          color: AppColors.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              else
+                                const AppText(
+                                  text: "No country access assigned",
+                                  size: 13,
+                                  color: AppColors.textSecondary,
+                                ),
+
                               const SizedBox(height: 32),
                               const Divider(height: 1),
                               const SizedBox(height: 24),

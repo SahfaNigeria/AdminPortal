@@ -530,6 +530,10 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                           _buildHeaderChip("latitude"),
                           _buildHeaderChip("longitude"),
                           _buildHeaderChip("status"),
+                          _buildHeaderChip("hasEmergencyCare"),
+                          _buildHeaderChip("hasMaternityServices"),
+                          _buildHeaderChip("hasMaternalAndNewbornMonitoring"),
+                          _buildHeaderChip("hasVaccinationServices"),
                         ],
                       ),
                     ),
@@ -1441,6 +1445,28 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                                           onChanged: (val) => controller
                                               .setHasMaternityServices(val),
                                           icon: Icons.child_care_outlined,
+                                        ),
+                                        const SizedBox(height: 12),
+                                        _buildToggleTile(
+                                          title: "Maternal and Newborn Monitoring",
+                                          subtitle:
+                                              "Postnatal monitoring and health tracking for mothers and newborns",
+                                          value: controller
+                                              .hasMaternalAndNewbornMonitoring,
+                                          onChanged: (val) => controller
+                                              .setHasMaternalAndNewbornMonitoring(val),
+                                          icon: Icons.monitor_heart_outlined,
+                                        ),
+                                        const SizedBox(height: 12),
+                                        _buildToggleTile(
+                                          title: "Vaccination Services",
+                                          subtitle:
+                                              "Immunization and vaccine administration for mothers and infants",
+                                          value:
+                                              controller.hasVaccinationServices,
+                                          onChanged: (val) => controller
+                                              .setHasVaccinationServices(val),
+                                          icon: Icons.vaccines_outlined,
                                         ),
 
                                         const SizedBox(height: 32),
