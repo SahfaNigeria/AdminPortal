@@ -104,8 +104,8 @@ class CountryAccessQuery {
     if (admin == null) return false;
     if (admin.isSuperAdmin) return true;
 
-    for (final accessibleCountry in admin.accessibleCountries) {
-      if (AdminModel.countryMatches(accessibleCountry, country)) {
+    for (final assigned in admin.assignedCountries) {
+      if (AdminModel.countryMatches(assigned, country)) {
         return true;
       }
     }

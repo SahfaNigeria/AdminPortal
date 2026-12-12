@@ -8,6 +8,7 @@ class AppTextField extends StatelessWidget {
   final String? hintText;
   final Color? fillColor;
   final Widget? prefix;
+  final BoxConstraints? prefixIconConstraints;
   final Widget? suffix;
 
   final bool obscureText;
@@ -36,6 +37,7 @@ class AppTextField extends StatelessWidget {
     this.enabled = false,
     this.readOnly = false,
     this.prefix,
+    this.prefixIconConstraints,
     this.obscureText = false,
     this.suffix, this.hintText, this.onChanged,
   }) : super(key: key);
@@ -60,6 +62,7 @@ class AppTextField extends StatelessWidget {
         contentPadding: EdgeInsets.symmetric(vertical: 8, horizontal: 8),
         filled: true,
         prefixIcon: prefix,
+        prefixIconConstraints: prefixIconConstraints,
         suffixIcon: suffix,
         hintText: hintText,
         hintStyle: GoogleFonts.getFont(

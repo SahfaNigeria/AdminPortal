@@ -101,7 +101,6 @@ class HealthProfessionalController extends GetxController {
           admin?.updatedAt == _currentAdmin?.updatedAt &&
           admin?.assignedCountries.join('|') ==
               _currentAdmin?.assignedCountries.join('|') &&
-          admin?.country == _currentAdmin?.country &&
           admin?.accountType == _currentAdmin?.accountType &&
           admin?.isApproved == _currentAdmin?.isApproved) {
         return;
@@ -121,7 +120,7 @@ class HealthProfessionalController extends GetxController {
 
     if (_currentAdmin == null ||
         !_currentAdmin!.isApproved ||
-        (!_isSuperAdmin && _currentAdmin!.accessibleCountries.isEmpty)) {
+        (!_isSuperAdmin && _currentAdmin!.assignedCountries.isEmpty)) {
       allHealthProfessionals.clear();
       filteredHealthProfessionals.clear();
       _updateCountryCounts();
@@ -158,7 +157,7 @@ class HealthProfessionalController extends GetxController {
     if (country != null &&
         !_isSuperAdmin &&
         _currentAdmin != null &&
-        !_currentAdmin!.accessibleCountries.any(
+        !_currentAdmin!.assignedCountries.any(
           (accessible) => AdminModel.countryMatches(accessible, country),
         )) {
       selectedCountry.value = null;

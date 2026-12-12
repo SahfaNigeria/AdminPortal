@@ -14,6 +14,7 @@ import '../../shared/widgets/empty_state_widget.dart';
 import '../../shared/widgets/skeleton_loading_widgets.dart';
 import '../../shared/widgets/statistics_card_widget.dart';
 import '../../shared/widgets/copy_to_clipboard_widget.dart';
+import '../../shared/utils/date_time_formatter.dart';
 import 'emergency_assessments_controller.dart';
 
 class EmergencyAssessmentPage extends GetView<EmergencyAssessmentsController> {
@@ -338,7 +339,9 @@ class EmergencyAssessmentPage extends GetView<EmergencyAssessmentsController> {
                   ),
                 if (assessment.timestamp != null)
                   _buildTag(
-                    _formatDate(assessment.timestamp!),
+                    DateTimeFormatter.formatRelativeDateTime(
+                      assessment.timestamp,
+                    ),
                     AppColors.textSecondary,
                     Colors.grey.shade100,
                     FontAwesomeIcons.calendar,
@@ -654,7 +657,7 @@ class EmergencyAssessmentPage extends GetView<EmergencyAssessmentsController> {
   Widget _buildAdditionalPatientDetails(MothersModel mother) {
     final details = <String>[
       if (mother.dateOfBirth.trim().isNotEmpty)
-        'Date of birth: ${mother.dateOfBirth}',
+        'Date of birth: ${DateTimeFormatter.formatDateOnlyValue(mother.dateOfBirth)}',
       if (mother.hospital.trim().isNotEmpty)
         'Hospital: ${mother.hospital.trim()}',
       if (mother.address.trim().isNotEmpty) 'Address: ${mother.address.trim()}',
@@ -761,28 +764,6 @@ class EmergencyAssessmentPage extends GetView<EmergencyAssessmentsController> {
     return userId.length <= 12
         ? userId
         : '${userId.substring(0, 6)}…${userId.substring(userId.length - 4)}';
-  }
-
-  String _formatDate(DateTime date) {
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    final localDate = date.toLocal();
-    final hour = localDate.hour % 12 == 0 ? 12 : localDate.hour % 12;
-    final minute = localDate.minute.toString().padLeft(2, '0');
-    final period = localDate.hour >= 12 ? 'PM' : 'AM';
-    return '${months[localDate.month - 1]} ${localDate.day}, ${localDate.year}  •  $hour:$minute $period';
   }
 
   Color _statusColor(String status) {

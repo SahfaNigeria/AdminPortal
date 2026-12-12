@@ -106,7 +106,7 @@ class AdminsController extends GetxController {
     if (country != null &&
         _currentAdmin != null &&
         !_currentAdmin!.isSuperAdmin &&
-        !_currentAdmin!.accessibleCountries.any(
+        !_currentAdmin!.assignedCountries.any(
           (accessible) => AdminModel.countryMatches(accessible, country),
         )) {
       selectedCountry.value = null;
@@ -176,10 +176,9 @@ class AdminsController extends GetxController {
           final updated = AdminModel.fromMap(data, id: snapshot.id);
           final assignmentsChanged = updated.assignedCountries.join('|') !=
               _currentAdmin?.assignedCountries.join('|');
-          final countryChanged = updated.country != _currentAdmin?.country;
           final approvalChanged =
               updated.isApproved != _currentAdmin?.isApproved;
-          if (assignmentsChanged || countryChanged || approvalChanged) {
+          if (assignmentsChanged || approvalChanged) {
             unawaited(loadAdmins());
           }
         },
@@ -230,7 +229,7 @@ class AdminsController extends GetxController {
         });
       } else {
         final chunks = CountryAccessQuery.buildWhereInChunks(
-          currentAdmin.accessibleCountries,
+          currentAdmin.assignedCountries,
         );
         if (chunks.isEmpty) {
           publish([]);
@@ -321,6 +320,15 @@ class AdminsController extends GetxController {
     draftIsApproved.value = admin.isApproved;
     selectedTabs.assignAll(admin.accessibleTabs);
     draftAssignedCountries.assignAll(admin.assignedCountries);
+
+    final defaultCountry = admin.country?.trim() ?? '';
+    if (!admin.isSuperAdmin &&
+        defaultCountry.isNotEmpty &&
+        !draftAssignedCountries.any(
+          (assigned) => AdminModel.countryMatches(assigned, defaultCountry),
+        )) {
+      draftAssignedCountries.add(defaultCountry);
+    }
   }
 
   void setDraftApproval(bool approved) {
@@ -333,9 +341,6 @@ class AdminsController extends GetxController {
 
   void setDraftAccountType(AccountType accountType) {
     draftAccountType.value = accountType;
-    if (accountType == AccountType.superAdmin) {
-      draftAssignedCountries.clear();
-    }
   }
 
   void setTabAccess(AdminTab tab, bool hasAccess) {
@@ -363,6 +368,39 @@ class AdminsController extends GetxController {
 
   void clearCountryAssignments() {
     draftAssignedCountries.clear();
+  }
+
+  bool hasDraftChanges(AdminModel admin) {
+    final accountType =
+        draftIsApproved.value ? draftAccountType.value : AccountType.admin;
+    final accessibleTabs = accountType == AccountType.superAdmin
+        ? <AdminTab>[]
+        : selectedTabs.toSet().toList();
+
+    return draftIsApproved.value != admin.isApproved ||
+        accountType != admin.accountType ||
+        !_sameValues(accessibleTabs, admin.accessibleTabs) ||
+        (accountType == AccountType.admin &&
+            !_sameCountries(draftAssignedCountries, admin.assignedCountries));
+  }
+
+  bool _sameCountries(List<String> first, List<String> second) {
+    final firstNormalized = first
+        .map(AdminModel.normalizeCountryName)
+        .where((country) => country.isNotEmpty)
+        .toSet();
+    final secondNormalized = second
+        .map(AdminModel.normalizeCountryName)
+        .where((country) => country.isNotEmpty)
+        .toSet();
+    return _sameValues(firstNormalized, secondNormalized);
+  }
+
+  bool _sameValues<T>(Iterable<T> first, Iterable<T> second) {
+    final firstSet = first.toSet();
+    final secondSet = second.toSet();
+    return firstSet.length == secondSet.length &&
+        firstSet.containsAll(secondSet);
   }
 
   Future<bool> saveAdminAccess(AdminModel admin) async {
@@ -400,13 +438,10 @@ class AdminsController extends GetxController {
         'approvedBySuperAdminId': draftIsApproved.value ? currentAdminId : '',
         'updatedAt': DateTime.now().toIso8601String(),
       };
-      if (accountType == AccountType.superAdmin) {
-        updateData['assignedCountries'] = <String>[];
-      }
 
-      await FirebaseReference.admins.doc(admin.id).update(updateData);
-
-      if (accountType == AccountType.admin) {
+      final assignmentsChanged = accountType == AccountType.admin &&
+          !_sameCountries(draftAssignedCountries, admin.assignedCountries);
+      Future<void> saveAssignments() async {
         await FirebaseFunctions.instanceFor(region: 'us-central1')
             .httpsCallable('manageAdminCountryAssignments')
             .call(<String, dynamic>{
@@ -415,11 +450,22 @@ class AdminsController extends GetxController {
         });
       }
 
-      AppToast.success(
-        draftIsApproved.value
-            ? 'Administrator access updated.'
-            : 'Administrator approval revoked.',
-      );
+      if (assignmentsChanged && !admin.isSuperAdmin) {
+        await saveAssignments();
+      }
+
+      await FirebaseReference.admins.doc(admin.id).update(updateData);
+
+      if (assignmentsChanged && admin.isSuperAdmin) {
+        await saveAssignments();
+      }
+
+      final message = draftIsApproved.value
+          ? 'Administrator access updated.'
+          : admin.isApproved
+              ? 'Administrator approval revoked.'
+              : 'Administrator changes saved; approval remains pending.';
+      AppToast.success(message);
       return true;
     } catch (error) {
       FirebaseError.handle(error);

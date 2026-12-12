@@ -1,5 +1,4 @@
 import 'dart:developer';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get/get.dart';
@@ -23,6 +22,7 @@ class LoginLogic extends GetxController {
   RxBool isPasswordVisible = false.obs;
 
   RxBool isSubmitting = false.obs;
+  bool _isClearingForm = false;
 
   LoginLogic({required this.flutterSecureStorage});
 
@@ -43,7 +43,23 @@ class LoginLogic extends GetxController {
   }
 
   void onValidationChanged() {
-    isLoginComplete.value = loginFormStateKey.currentState!.validate();
+    if (_isClearingForm) return;
+    final formState = loginFormStateKey.currentState;
+    if (formState != null) {
+      isLoginComplete.value = formState.validate();
+    }
+  }
+
+  void clearForm() {
+    _isClearingForm = true;
+    try {
+      loginFormStateKey.currentState?.reset();
+      emailController.clear();
+      passwordController.clear();
+      isLoginComplete.value = false;
+    } finally {
+      _isClearingForm = false;
+    }
   }
 
   Future<void> adminLogin(BuildContext context) async {
@@ -64,9 +80,8 @@ class LoginLogic extends GetxController {
           value: userCredential.user?.uid,
         );
         Get.focusScope?.unfocus();
+        clearForm();
         context.goNamed(RouteHelpers.adminAnalytics);
-        emailController.clear();
-        passwordController.clear();
       } else {
         isSubmitting.value = false;
         AppToast.error("Something went wrong");

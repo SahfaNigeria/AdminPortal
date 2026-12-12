@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:country_picker/country_picker.dart';
 import '../utils/country_format.dart';
 
@@ -112,46 +113,22 @@ class AdminModel {
     this.displayPhoto,
     this.accountType = AccountType.admin,
     this.accessibleTabs = const [],
-    List<String> assignedCountries = const [],
-    List<String>? assignedCountry,
+    this.assignedCountries = const [],
     this.approvedBySuperAdminId = "",
     this.isApproved = false,
     String? country,
     String? defaultCountry,
     this.createdAt,
     this.updatedAt,
-  })  : assignedCountries = assignedCountry ?? assignedCountries,
-        country = defaultCountry ?? country;
+  }) : country = defaultCountry ?? country;
 
   /// Returns true if this user is a Super Admin
   bool get isSuperAdmin => accountType == AccountType.superAdmin;
 
-  /// Backward-compatible aliases for stored or incoming country fields.
-  List<String> get assignedCountry => assignedCountries;
   String? get defaultCountry => country;
 
   /// Returns true if this user is a regular Admin
   bool get isAdmin => accountType == AccountType.admin;
-
-  /// Countries whose records this admin may access.
-  ///
-  /// An empty result for a Super Admin means unrestricted access. For a
-  /// regular admin, an empty result means that no country has been resolved.
-  List<String> get accessibleCountries {
-    if (isSuperAdmin) return [];
-
-    final assigned = assignedCountries
-        .map((value) => CountryFormat.format(_cleanCountryName(value)))
-        .where((value) => value.isNotEmpty)
-        .toList();
-    if (assigned.isNotEmpty) {
-      return _deduplicateCountryNames(assigned);
-    }
-
-    final registrationCountry =
-        CountryFormat.format(_cleanCountryName(country));
-    return registrationCountry.isEmpty ? [] : [registrationCountry];
-  }
 
   /// Normalizes country names for comparisons and deduplicates names that differ
   /// only by casing or by an embedded flag emoji, code vs name.
@@ -221,20 +198,6 @@ class AdminModel {
     return raw.replaceAll(RegExp(r'\s+'), ' ').trim();
   }
 
-  static List<String> _deduplicateCountryNames(List<String> countries) {
-    final result = <String>[];
-    final seen = <String>{};
-
-    for (final country in countries) {
-      final normalized = normalizeCountryName(country);
-      if (normalized.isEmpty || seen.contains(normalized)) continue;
-      seen.add(normalized);
-      result.add(country);
-    }
-
-    return result;
-  }
-
   /// Returns true if the user has permission to access a specific tab.
   /// Approved Super Admins automatically have full access to all tabs.
   bool hasTabAccess(AdminTab tab) {
@@ -251,7 +214,6 @@ class AdminModel {
     AccountType? accountType,
     List<AdminTab>? accessibleTabs,
     List<String>? assignedCountries,
-    List<String>? assignedCountry,
     String? approvedBySuperAdminId,
     bool? isApproved,
     String? fcmToken,
@@ -264,7 +226,7 @@ class AdminModel {
       defaultCountry ?? country ?? this.country,
     );
     final formattedAssignments = CountryFormat.formatList(
-      assignedCountry ?? assignedCountries ?? this.assignedCountries,
+      assignedCountries ?? this.assignedCountries,
     );
     return AdminModel(
       id: id ?? this.id,
@@ -294,7 +256,6 @@ class AdminModel {
       'accountType': accountType.toValue(),
       'accessibleTabs': accessibleTabs.map((tab) => tab.toValue()).toList(),
       'assignedCountries': formattedAssignments,
-      'assignedCountry': formattedAssignments,
       'approvedBySuperAdminId': approvedBySuperAdminId,
       'isApproved': isApproved,
       'country': formattedCountry,
@@ -319,21 +280,23 @@ class AdminModel {
               .whereType<AdminTab>()
               .toList() ??
           [],
-      assignedCountries: _parseAssignedCountries(
-        map['assignedCountries'] ?? map['assignedCountry'],
-      ),
+      assignedCountries: _parseAssignedCountries(map['assignedCountries']),
       approvedBySuperAdminId: map['approvedBySuperAdminId'] ?? "",
       isApproved: map['isApproved'] ?? false,
       country: _countryValue(map['defaultCountry']) ??
           _countryValue(map['country']) ??
           _countryValue(map['countryValue']),
-      createdAt: map['createdAt'] != null
-          ? DateTime.tryParse(map['createdAt'].toString())
-          : null,
-      updatedAt: map['updatedAt'] != null
-          ? DateTime.tryParse(map['updatedAt'].toString())
-          : null,
+      createdAt: _parseDate(map['createdAt']),
+      updatedAt: _parseDate(map['updatedAt']),
     );
+  }
+
+  static DateTime? _parseDate(dynamic value) {
+    if (value is Timestamp) return value.toDate();
+    if (value is DateTime) return value;
+    if (value is String) return DateTime.tryParse(value);
+    if (value is int) return DateTime.fromMillisecondsSinceEpoch(value);
+    return null;
   }
 
   static List<String> _parseAssignedCountries(dynamic value) {
@@ -342,7 +305,8 @@ class AdminModel {
     final result = <String>[];
     final seen = <String>{};
     for (final item in value) {
-      final country = CountryFormat.format(item?.toString());
+      if (item is! String) continue;
+      final country = CountryFormat.format(item);
       final normalized = normalizeCountryName(country);
       if (country.isEmpty || normalized.isEmpty || seen.contains(normalized)) {
         continue;

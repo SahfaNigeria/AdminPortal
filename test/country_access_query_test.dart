@@ -85,7 +85,7 @@ void main() {
       country: 'Nigeria',
       assignedCountries: ['Ghana', 'Kenya'],
     );
-    const fallbackAdmin = AdminModel(
+    const unassignedAdmin = AdminModel(
       id: 'fallback',
       username: 'Fallback',
       email: 'fallback@example.com',
@@ -113,12 +113,13 @@ void main() {
       ),
       isFalse,
     );
+    expect(unassignedAdmin.assignedCountries, isEmpty);
     expect(
       CountryAccessQuery.documentMatchesAccess(
-        admin: fallbackAdmin,
+        admin: unassignedAdmin,
         country: 'nigeria',
       ),
-      isTrue,
+      isFalse,
     );
     expect(
       CountryAccessQuery.documentMatchesAccess(

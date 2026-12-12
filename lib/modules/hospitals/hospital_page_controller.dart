@@ -116,7 +116,6 @@ class HospitalPageController extends GetxController {
           admin?.updatedAt == _currentAdmin?.updatedAt &&
           admin?.assignedCountries.join('|') ==
               _currentAdmin?.assignedCountries.join('|') &&
-          admin?.country == _currentAdmin?.country &&
           admin?.accountType == _currentAdmin?.accountType &&
           admin?.isApproved == _currentAdmin?.isApproved) {
         return;
@@ -141,7 +140,7 @@ class HospitalPageController extends GetxController {
     if (_currentAdmin == null ||
         !_currentAdmin!.isApproved ||
         (!_currentAdmin!.isSuperAdmin &&
-            _currentAdmin!.accessibleCountries.isEmpty)) {
+            _currentAdmin!.assignedCountries.isEmpty)) {
       allHospitals.clear();
       _invalidateCachedStats();
       isLoadingStats.value = false;
@@ -171,7 +170,7 @@ class HospitalPageController extends GetxController {
 
     final queries = CountryAccessQuery.buildCountryQueries(
       collection: FirebaseReference.hospitals,
-      countries: _currentAdmin!.accessibleCountries,
+      countries: _currentAdmin!.assignedCountries,
     );
     if (queries.isEmpty) {
       isLoadingStats.value = false;

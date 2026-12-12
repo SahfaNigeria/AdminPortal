@@ -6,6 +6,7 @@ import '../../core/theme/colors.dart';
 import '../../shared/widgets/empty_state_widget.dart';
 import '../../shared/widgets/app_text.dart';
 import '../../shared/widgets/skeleton_loading_widgets.dart';
+import '../../shared/utils/date_time_formatter.dart';
 import 'notification_tool_tip_widget_controller.dart';
 
 class NotificationToolTipWidget
@@ -251,7 +252,10 @@ class NotificationToolTipWidget
                                         AppText(
                                           text: item.createdAt == null
                                               ? ''
-                                              : '${item.createdAt!.hour.toString().padLeft(2, '0')}:${item.createdAt!.minute.toString().padLeft(2, '0')}',
+                                              : DateTimeFormatter
+                                                  .formatRelativeDateTime(
+                                                  item.createdAt,
+                                                ),
                                           size: 10.5,
                                           color: AppColors.textSecondary,
                                         ),

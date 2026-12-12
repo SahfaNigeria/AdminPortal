@@ -159,7 +159,6 @@ class AdminAnalyticsController extends GetxController {
           admin?.updatedAt == _currentAdmin?.updatedAt &&
           admin?.assignedCountries.join('|') ==
               _currentAdmin?.assignedCountries.join('|') &&
-          admin?.country == _currentAdmin?.country &&
           admin?.accountType == _currentAdmin?.accountType &&
           admin?.isApproved == _currentAdmin?.isApproved;
       if (unchanged) return;
@@ -227,7 +226,10 @@ class AdminAnalyticsController extends GetxController {
     await _cancelMothersSubscriptions();
     if (_isClosed || generation != _mothersListenerGeneration) return;
 
-    if (_currentAdmin == null || !_currentAdmin!.isApproved) {
+    if (_currentAdmin == null ||
+        !_currentAdmin!.isApproved ||
+        (!_currentAdmin!.isSuperAdmin &&
+            _currentAdmin!.assignedCountries.isEmpty)) {
       mothers.clear();
       _markCountryDataLoaded('mothers');
       return;
@@ -262,6 +264,13 @@ class AdminAnalyticsController extends GetxController {
       return;
     }
 
+    if (!_currentAdmin!.isSuperAdmin &&
+        _currentAdmin!.assignedCountries.isEmpty) {
+      admins.assignAll([_currentAdmin!]);
+      _markCountryDataLoaded('admins');
+      return;
+    }
+
     _adminsSubscription =
         FirebaseReference.admins.snapshots().listen((snapshot) {
       if (_isClosed || generation != _adminsListenerGeneration) return;
@@ -289,7 +298,10 @@ class AdminAnalyticsController extends GetxController {
       return;
     }
 
-    if (_currentAdmin == null || !_currentAdmin!.isApproved) {
+    if (_currentAdmin == null ||
+        !_currentAdmin!.isApproved ||
+        (!_currentAdmin!.isSuperAdmin &&
+            _currentAdmin!.assignedCountries.isEmpty)) {
       healthProfessionals.clear();
       _markCountryDataLoaded('healthProfessionals');
       return;
@@ -518,7 +530,10 @@ class AdminAnalyticsController extends GetxController {
     await _cancelCountrySubscriptions(_hospitalsCountrySubscriptions);
     if (_isClosed || generation != _hospitalsListenerGeneration) return;
 
-    if (_currentAdmin == null || !_currentAdmin!.isApproved) {
+    if (_currentAdmin == null ||
+        !_currentAdmin!.isApproved ||
+        (!_currentAdmin!.isSuperAdmin &&
+            _currentAdmin!.assignedCountries.isEmpty)) {
       hospitals.clear();
       return;
     }
@@ -541,7 +556,9 @@ class AdminAnalyticsController extends GetxController {
 
   Future<void> listenToEmergencyAssessments({bool force = true}) async {
     final admin = _currentAdmin;
-    if (admin == null || !admin.isApproved) {
+    if (admin == null ||
+        !admin.isApproved ||
+        (!admin.isSuperAdmin && admin.assignedCountries.isEmpty)) {
       _emergencySubscriptionScopeKey = '';
       emergencyAssessments.clear();
       return;
@@ -564,8 +581,7 @@ class AdminAnalyticsController extends GetxController {
 
     _emergencyAssessmentsSubscription =
         FirebaseReference.emergencyAssessments.snapshots().listen((snapshot) {
-      if (_isClosed ||
-          generation != _emergencyAssessmentsListenerGeneration) {
+      if (_isClosed || generation != _emergencyAssessmentsListenerGeneration) {
         return;
       }
       emergencyAssessments.value = snapshot.docs
@@ -578,8 +594,7 @@ class AdminAnalyticsController extends GetxController {
               ))
           .toList();
     }, onError: (error) {
-      if (_isClosed ||
-          generation != _emergencyAssessmentsListenerGeneration) {
+      if (_isClosed || generation != _emergencyAssessmentsListenerGeneration) {
         return;
       }
       FirebaseError.handle(error);

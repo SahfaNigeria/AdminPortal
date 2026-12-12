@@ -10,7 +10,7 @@ function normalized(value: unknown): string {
   return withoutFlag.replace(/\s+/g, " ").toLowerCase();
 }
 
-function accessibleCountries(data: Record<string, unknown>): string[] {
+function assignedCountries(data: Record<string, unknown>): string[] {
   const assignments = Array.isArray(data.assignedCountries)
     ? data.assignedCountries
       .filter((value): value is string => typeof value === "string")
@@ -18,18 +18,7 @@ function accessibleCountries(data: Record<string, unknown>): string[] {
       .filter((value) => value.length > 0)
     : [];
 
-  if (assignments.length > 0) {
-    return [...new Set(assignments)];
-  }
-
-  const registrationCountry =
-    typeof data.country === "string"
-      ? normalized(data.country)
-      : typeof data.countryValue === "string"
-        ? normalized(data.countryValue)
-        : "";
-
-  return registrationCountry ? [registrationCountry] : [];
+  return [...new Set(assignments)];
 }
 
 export async function selectRecipients(
@@ -58,14 +47,14 @@ export async function selectRecipients(
       !isSuperAdmin &&
       targetNationality
     ) {
-      if (!accessibleCountries(data).includes(targetNationality)) continue;
+      if (!assignedCountries(data).includes(targetNationality)) continue;
     }
 
     recipients.push({
       id: doc.id,
       role: isSuperAdmin ? "super_admin" : "admin",
       country: (data.country ?? data.countryValue ?? null) as string | null,
-      assignedCountries: accessibleCountries(data),
+      assignedCountries: assignedCountries(data),
       isApproved: data.isApproved === true,
     });
   }

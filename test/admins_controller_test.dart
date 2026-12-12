@@ -53,6 +53,32 @@ void main() {
       expect(controller.draftAssignedCountries, isEmpty);
     });
 
+    test('default country is preselected without duplicating existing access',
+        () {
+      final controller = AdminsController();
+      const admin = AdminModel(
+        id: 'admin-id',
+        username: 'Admin',
+        email: 'admin@example.com',
+        country: 'Nigeria',
+        assignedCountries: ['🇳🇬 Nigeria', 'Ghana'],
+      );
+
+      controller.prepareAccessReview(admin);
+
+      expect(controller.draftAssignedCountries, ['🇳🇬 Nigeria', 'Ghana']);
+
+      const adminWithoutAssignments = AdminModel(
+        id: 'pending-admin',
+        username: 'Pending Admin',
+        email: 'pending@example.com',
+        country: 'Kenya',
+      );
+      controller.prepareAccessReview(adminWithoutAssignments);
+
+      expect(controller.draftAssignedCountries, ['Kenya']);
+    });
+
     test(
         'preparing a Super Admin preserves its unrestricted role but hides assignments',
         () {
@@ -69,8 +95,29 @@ void main() {
       controller.prepareAccessReview(superAdmin);
 
       expect(controller.draftAccountType.value, AccountType.superAdmin);
-      expect(superAdmin.accessibleCountries, isEmpty);
+      expect(superAdmin.assignedCountries, isEmpty);
       expect(controller.draftAssignedCountries, isEmpty);
+    });
+
+    test('country assignments remain editable for pending admins', () {
+      final controller = AdminsController();
+      const admin = AdminModel(
+        id: 'pending-admin',
+        username: 'Admin',
+        email: 'admin@example.com',
+        country: 'Nigeria',
+        isApproved: false,
+      );
+
+      controller.prepareAccessReview(admin);
+      controller.setCountryAssignment('Ghana', true);
+
+      expect(controller.hasDraftChanges(admin), isTrue);
+      expect(controller.draftIsApproved.value, isFalse);
+      expect(controller.draftAssignedCountries, ['Nigeria', 'Ghana']);
+
+      controller.setDraftAccountType(AccountType.superAdmin);
+      expect(controller.draftAssignedCountries, ['Nigeria', 'Ghana']);
     });
   });
 

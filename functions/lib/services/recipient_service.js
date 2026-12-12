@@ -10,22 +10,14 @@ function normalized(value) {
         .trim();
     return withoutFlag.replace(/\s+/g, " ").toLowerCase();
 }
-function accessibleCountries(data) {
+function assignedCountries(data) {
     const assignments = Array.isArray(data.assignedCountries)
         ? data.assignedCountries
             .filter((value) => typeof value === "string")
             .map(normalized)
             .filter((value) => value.length > 0)
         : [];
-    if (assignments.length > 0) {
-        return [...new Set(assignments)];
-    }
-    const registrationCountry = typeof data.country === "string"
-        ? normalized(data.country)
-        : typeof data.countryValue === "string"
-            ? normalized(data.countryValue)
-            : "";
-    return registrationCountry ? [registrationCountry] : [];
+    return [...new Set(assignments)];
 }
 async function selectRecipients(targeting, nationality = null) {
     const snapshot = await (0, firestore_1.getFirestore)()
@@ -45,14 +37,14 @@ async function selectRecipients(targeting, nationality = null) {
         if (targeting === "nationality" &&
             !isSuperAdmin &&
             targetNationality) {
-            if (!accessibleCountries(data).includes(targetNationality))
+            if (!assignedCountries(data).includes(targetNationality))
                 continue;
         }
         recipients.push({
             id: doc.id,
             role: isSuperAdmin ? "super_admin" : "admin",
             country: (data.country ?? data.countryValue ?? null),
-            assignedCountries: accessibleCountries(data),
+            assignedCountries: assignedCountries(data),
             isApproved: data.isApproved === true,
         });
     }

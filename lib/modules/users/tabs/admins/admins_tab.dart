@@ -17,6 +17,7 @@ import 'package:jambomama_nigeria_admin_portal/shared/widgets/skeleton_loading_w
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/statistics_card_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/users_expandable_widget.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/utils/date_time_formatter.dart';
 
 class AdminsTab extends GetView<AdminsController> {
   const AdminsTab({Key? key}) : super(key: key);
@@ -310,15 +311,13 @@ class AdminsTab extends GetView<AdminsController> {
           ? 'All countries'
           : admin.assignedCountries.isNotEmpty
               ? admin.assignedCountries.join(', ')
-              : (admin.country?.trim().isNotEmpty == true
-                  ? '${admin.country!.trim()} (registration fallback)'
-                  : 'No country access'),
+              : 'No countries assigned',
       if (admin.approvedBySuperAdminId?.isNotEmpty ?? false)
         'Approved By': admin.approvedBySuperAdminId!,
       if (admin.createdAt != null)
-        'Created At': admin.createdAt!.toLocal().toString(),
+        'Created At': DateTimeFormatter.formatDateTime(admin.createdAt),
       if (admin.updatedAt != null)
-        'Updated At': admin.updatedAt!.toLocal().toString(),
+        'Updated At': DateTimeFormatter.formatDateTime(admin.updatedAt),
       if (isCurrentAdmin) 'Note': 'This is your current account.',
     };
 
@@ -399,7 +398,7 @@ class _AdminAccessDialog extends StatelessWidget {
               : 'Approve & save'
           : admin.isApproved
               ? 'Revoke approval'
-              : 'Select approval to continue';
+              : 'Save changes';
 
       return Dialog(
         insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
@@ -606,8 +605,8 @@ class _AdminAccessDialog extends StatelessWidget {
                         title: 'Country access',
                         subtitle: isSuperAdmin
                             ? 'Super Admins have unrestricted country access.'
-                            : 'Choose additional countries or clear assignments '
-                                'to use the registration country.',
+                            : 'Choose one or more countries. No assignments '
+                                'grant no country-based access.',
                       ),
                       const SizedBox(height: 12),
                       if (isSuperAdmin)
@@ -682,7 +681,7 @@ class _AdminAccessDialog extends StatelessWidget {
                       ),
                     ),
                     ElevatedButton(
-                      onPressed: isSaving || (!isApproved && !admin.isApproved)
+                      onPressed: isSaving || !controller.hasDraftChanges(admin)
                           ? null
                           : () async {
                               final saved =
@@ -947,8 +946,9 @@ class _AdminCountryAssignmentSectionState
             const SizedBox(height: 10),
             _AdminInfoNotice(
               message: registrationCountry.isEmpty
-                  ? 'No assignments and no registration country means no country access.'
-                  : 'Assignments are cleared. This admin will use $registrationCountry.',
+                  ? 'No country assignments means no country-based access.'
+                  : 'No countries are assigned. Registration country '
+                      '$registrationCountry does not grant country access.',
             ),
           ],
         ],

@@ -9,6 +9,7 @@ class AuthTextField extends StatelessWidget {
   final String fieldTitle;
   final EdgeInsetsGeometry? margin;
   final Widget? prefix;
+  final BoxConstraints? prefixIconConstraints;
 
   final Widget? suffix;
 
@@ -33,6 +34,7 @@ class AuthTextField extends StatelessWidget {
     this.readOnly = false,
     this.onTap,
     this.prefix,
+    this.prefixIconConstraints,
     this.suffix,
     this.obscureText = false,
   }) : super(key: key);
@@ -56,6 +58,7 @@ class AuthTextField extends StatelessWidget {
           validator: validator,
           readOnly: readOnly,
           prefix: prefix,
+          prefixIconConstraints: prefixIconConstraints,
           suffix: suffix,
           obscureText: obscureText,
           enabled: true,

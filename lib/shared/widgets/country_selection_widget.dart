@@ -110,16 +110,15 @@ class _CountrySelectionWidgetState extends State<CountrySelectionWidget> {
       onTap: () => _openCountryPicker(context),
       validator: widget.validator,
       margin: widget.margin,
-      prefix: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (countryCode == null)
-              const Text('🌍', style: TextStyle(fontSize: 18)),
-          ],
-        ),
-      ),
+      prefix: countryCode == null
+          ? const Padding(
+              padding: EdgeInsets.only(left: 12, right: 4),
+              child: Text('🌍', style: TextStyle(fontSize: 18)),
+            )
+          : null,
+      prefixIconConstraints: countryCode == null
+          ? const BoxConstraints(minWidth: 44, minHeight: 48)
+          : null,
       suffix: const Padding(
         padding: EdgeInsets.all(8.0),
         child: FaIcon(FontAwesomeIcons.globe, size: 20),

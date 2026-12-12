@@ -27,6 +27,7 @@ class RegistrationLogic extends GetxController {
   RxBool isPasswordVisible = false.obs;
 
   RxBool isSubmitting = false.obs;
+  bool _isClearingForm = false;
 
   RegistrationLogic({required this.flutterSecureStorage});
 
@@ -49,8 +50,25 @@ class RegistrationLogic extends GetxController {
   }
 
   void onValidationChanged() {
-    isRegistrationComplete.value =
-        registerFormStateKey.currentState!.validate();
+    if (_isClearingForm) return;
+    final formState = registerFormStateKey.currentState;
+    if (formState != null) {
+      isRegistrationComplete.value = formState.validate();
+    }
+  }
+
+  void clearForm() {
+    _isClearingForm = true;
+    try {
+      registerFormStateKey.currentState?.reset();
+      userNameController.clear();
+      emailController.clear();
+      passwordController.clear();
+      countryController.clear();
+      isRegistrationComplete.value = false;
+    } finally {
+      _isClearingForm = false;
+    }
   }
 
   Future<void> adminRegister(BuildContext context) async {
@@ -92,12 +110,9 @@ class RegistrationLogic extends GetxController {
         await flutterSecureStorage.write(
             key: AppConstants.adminIdKey, value: adminModel.id);
         Get.focusScope?.unfocus();
+        clearForm();
         context.goNamed(RouteHelpers.adminAnalytics);
         AppToast.success("Admin registered successfully");
-        userNameController.clear();
-        emailController.clear();
-        passwordController.clear();
-        countryController.clear();
       } else {
         isSubmitting.value = false;
         AppToast.error("Something went wrong");

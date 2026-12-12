@@ -172,7 +172,6 @@ class EmergencyAssessmentsController extends GetxController {
           admin?.updatedAt == _currentAdmin?.updatedAt &&
           admin?.assignedCountries.join('|') ==
               _currentAdmin?.assignedCountries.join('|') &&
-          admin?.country == _currentAdmin?.country &&
           admin?.accountType == _currentAdmin?.accountType &&
           admin?.isApproved == _currentAdmin?.isApproved) {
         return;
@@ -218,13 +217,18 @@ class EmergencyAssessmentsController extends GetxController {
     if (_currentAdmin == null ||
         !_currentAdmin!.isApproved ||
         (!_currentAdmin!.isSuperAdmin &&
-            _currentAdmin!.accessibleCountries.isEmpty)) {
+            _currentAdmin!.assignedCountries.isEmpty)) {
       assessments.clear();
       userProfiles.clear();
+      _loadedUserIds.clear();
+      _fetchingUserIds.clear();
       isLoading.value = false;
       return;
     }
 
+    userProfiles.clear();
+    _loadedUserIds.clear();
+    _fetchingUserIds.clear();
     _subscription = FirebaseReference.emergencyAssessments.snapshots().listen(
       (snapshot) {
         unawaited(_processAssessmentSnapshot(snapshot, generation));

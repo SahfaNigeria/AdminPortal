@@ -12,6 +12,7 @@ import 'package:jambomama_nigeria_admin_portal/shared/widgets/responsive_arrange
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/skeleton_loading_widgets.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/statistics_card_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/users_expandable_widget.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/utils/date_time_formatter.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'mothers_controller.dart';
@@ -307,7 +308,8 @@ class MothersTab extends GetView<MothersController> {
 
     final Map<String, String> additionalDetails = {};
     if (mother.dateOfBirth.isNotEmpty) {
-      additionalDetails["Date of Birth"] = mother.dateOfBirth;
+      additionalDetails["Date of Birth"] =
+          DateTimeFormatter.formatDateOnlyValue(mother.dateOfBirth);
     }
     if (mother.hospital.trim().isNotEmpty) {
       additionalDetails["Hospital"] = mother.hospital.trim();

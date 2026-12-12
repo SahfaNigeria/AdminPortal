@@ -16,6 +16,7 @@ import 'package:jambomama_nigeria_admin_portal/shared/widgets/responsive_arrange
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/skeleton_loading_widgets.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/statistics_card_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/users_expandable_widget.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/utils/date_time_formatter.dart';
 import 'package:material_ui/material_ui.dart';
 
 class HospitalsPage extends GetView<HospitalPageController> {
@@ -588,10 +589,12 @@ class HospitalsPage extends GetView<HospitalPageController> {
       additionalDetails["Submitted By"] = hospital.submittedBy;
     }
     if (hospital.createdAt != null) {
-      additionalDetails["Created At"] = hospital.createdAt.toString();
+      additionalDetails["Created At"] =
+          DateTimeFormatter.formatDateTime(hospital.createdAt);
     }
     if (hospital.verifiedAt != null) {
-      additionalDetails["Verified At"] = hospital.verifiedAt.toString();
+      additionalDetails["Verified At"] =
+          DateTimeFormatter.formatDateTime(hospital.verifiedAt);
     }
 
     return Obx(
@@ -607,7 +610,8 @@ class HospitalsPage extends GetView<HospitalPageController> {
         email: hospital.email.isNotEmpty ? hospital.email : null,
         phoneNumber:
             hospital.phoneNumber.isNotEmpty ? hospital.phoneNumber : null,
-        registrationDate: hospital.createdAt?.toString(),
+        registrationDate:
+            DateTimeFormatter.formatDateTime(hospital.createdAt),
         location: locationParts.isNotEmpty ? locationParts.join(", ") : null,
         leading: Container(
           padding: const EdgeInsets.all(10),

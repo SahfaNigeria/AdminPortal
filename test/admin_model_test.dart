@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/model/admin_model.dart';
 
@@ -65,6 +66,20 @@ void main() {
     expect(admin.id, 'firestore-document-id');
   });
 
+  test('fromMap converts Firestore timestamps and ignores invalid dates', () {
+    final timestamp = Timestamp.fromDate(DateTime.utc(2026, 12, 12, 9, 45));
+    final admin = AdminModel.fromMap({
+      'createdAt': timestamp,
+      'updatedAt': 'not-a-date',
+    });
+
+    expect(
+      admin.createdAt?.millisecondsSinceEpoch,
+      timestamp.toDate().millisecondsSinceEpoch,
+    );
+    expect(admin.updatedAt, isNull);
+  });
+
   test('super admin role variants deserialize as Super Admin', () {
     expect(
       AccountType.fromValue('Super Admin'),
@@ -98,22 +113,19 @@ void main() {
     expect(copied.country, '🇬🇭 Ghana');
   });
 
-  test('legacy singular country aliases are accepted and resolved', () {
+  test('legacy singular assignment field is not read or serialized', () {
     final admin = AdminModel.fromMap({
       'assignedCountry': [' 🇳🇬 Nigeria ', 'Ghana', 'nigeria', '', null],
       'defaultCountry': 'Kenya',
     }, id: 'alias-admin');
 
-    expect(admin.assignedCountry, ['🇳🇬 Nigeria', '🇬🇭 Ghana']);
+    expect(admin.assignedCountries, isEmpty);
     expect(admin.defaultCountry, '🇰🇪 Kenya');
-    expect(
-      admin.accessibleCountries,
-      ['🇳🇬 Nigeria', '🇬🇭 Ghana'],
-    );
+    expect(admin.toMap().containsKey('assignedCountry'), isFalse);
   });
 
   group('AdminModel country access', () {
-    test('existing admins without assignments fall back to country', () {
+    test('profile country does not grant access without assignments', () {
       const admin = AdminModel(
         id: 'admin-id',
         username: 'Admin',
@@ -122,7 +134,7 @@ void main() {
         country: 'Nigeria',
       );
 
-      expect(admin.accessibleCountries, ['🇳🇬 Nigeria']);
+      expect(admin.assignedCountries, isEmpty);
     });
 
     test('explicit assignments override the registration country', () {
@@ -135,7 +147,7 @@ void main() {
         assignedCountries: ['Ghana', 'Kenya'],
       );
 
-      expect(admin.accessibleCountries, ['🇬🇭 Ghana', '🇰🇪 Kenya']);
+      expect(admin.assignedCountries, ['Ghana', 'Kenya']);
     });
 
     test('missing country and assignments provide no country access', () {
@@ -146,7 +158,7 @@ void main() {
         accountType: AccountType.admin,
       );
 
-      expect(admin.accessibleCountries, isEmpty);
+      expect(admin.assignedCountries, isEmpty);
     });
 
     test('super admins have unrestricted country access', () {
@@ -158,7 +170,7 @@ void main() {
         country: 'Nigeria',
       );
 
-      expect(admin.accessibleCountries, isEmpty);
+      expect(admin.assignedCountries, isEmpty);
     });
 
     test('fromMap defaults missing or malformed assignments to an empty list',
@@ -174,7 +186,16 @@ void main() {
       }, id: 'malformed');
 
       expect(missing.assignedCountries, isEmpty);
+      expect(missing.toMap()['assignedCountries'], isEmpty);
       expect(malformed.assignedCountries, isEmpty);
+      expect(
+        AdminModel.fromMap({
+          'username': 'Admin',
+          'email': 'admin@example.com',
+          'assignedCountries': null,
+        }).assignedCountries,
+        isEmpty,
+      );
     });
 
     test('fromMap and toMap preserve existing country and assignments', () {
@@ -190,6 +211,7 @@ void main() {
       expect(admin.assignedCountries, ['🇳🇬 Nigeria', '🇬🇭 Ghana']);
       expect(
           admin.toMap()['assignedCountries'], ['🇳🇬 Nigeria', '🇬🇭 Ghana']);
+      expect(admin.toMap().containsKey('assignedCountry'), isFalse);
     });
 
     test('copyWith can clear assignments without clearing country', () {
@@ -205,7 +227,6 @@ void main() {
 
       expect(cleared.assignedCountries, isEmpty);
       expect(cleared.country, '🇳🇬 Nigeria');
-      expect(cleared.accessibleCountries, ['🇳🇬 Nigeria']);
     });
 
     test('country matching ignores casing and embedded flags', () {

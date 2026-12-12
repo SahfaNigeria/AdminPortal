@@ -12,6 +12,7 @@ import 'package:jambomama_nigeria_admin_portal/shared/widgets/responsive_arrange
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/skeleton_loading_widgets.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/statistics_card_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/users_expandable_widget.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/utils/date_time_formatter.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'health_professional_controller.dart';
@@ -336,7 +337,8 @@ class HealthProfessionalTab extends GetView<HealthProfessionalController> {
       additionalDetails["Country"] = countryValue;
     }
     if (professional.createdAt != null) {
-      additionalDetails["Created At"] = professional.createdAt.toString();
+      additionalDetails["Created At"] =
+          DateTimeFormatter.formatDateTime(professional.createdAt);
     }
 
     return Obx(
@@ -350,7 +352,8 @@ class HealthProfessionalTab extends GetView<HealthProfessionalController> {
         isLoading:
             controller.updatingProfessionalIds.contains(professional.midWifeId),
         phoneNumber: professional.phoneNumber,
-        registrationDate: professional.createdAt?.toString(),
+        registrationDate:
+            DateTimeFormatter.formatDateTime(professional.createdAt),
         location: locationParts.isNotEmpty ? locationParts.join(", ") : null,
         imageUrl: professional.midWifeImage,
         additionalDetails: additionalDetails,

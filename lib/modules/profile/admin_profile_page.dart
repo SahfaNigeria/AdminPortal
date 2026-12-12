@@ -698,7 +698,7 @@ class AdminProfilePage extends GetView<AdminProfileController> {
                                       Expanded(
                                         child: AppText(
                                           text:
-                                              "No explicit country assignments. Defaulting to registration country: ${admin!.country!.trim()}",
+                                              "No country assignments. Registration country ${admin!.country!.trim()} does not grant country access.",
                                           size: 12,
                                           fontWeight: FontWeight.w500,
                                           color: AppColors.textSecondary,
