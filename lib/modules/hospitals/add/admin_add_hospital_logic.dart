@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,8 +12,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/firebase/firebase_reference.dart';
 import '../../../core/routes/route_helper.dart';
 import '../../../shared/utils/firebase_error.dart';
-import '../../../shared/utils/toast.dart';
 import '../../../shared/utils/country_format.dart';
+import '../../../shared/utils/toast.dart';
 
 class AdminAddHospitalLogic extends GetxController {
   final formKey = GlobalKey<FormState>();
@@ -33,6 +35,7 @@ class AdminAddHospitalLogic extends GetxController {
   bool hasMaternityServices = true;
   bool hasMaternalAndNewbornMonitoring = false;
   bool isSubmitting = false;
+  bool isGettingLocation = false;
 
   // CSV Batch Upload variables
   bool isUploadingCsv = false;
@@ -84,10 +87,73 @@ class AdminAddHospitalLogic extends GetxController {
     update();
   }
 
-  void autoFillCoordinates() {
-    latitudeController.text = "11.0663";
-    longitudeController.text = "7.6996";
+  Future<void> autoFillCoordinates(BuildContext context) async {
+    if (isGettingLocation) return;
+
+    isGettingLocation = true;
     update();
+    try {
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.unableToDetermine) {
+        permission = await Geolocator.requestPermission();
+      }
+
+      if (permission != LocationPermission.whileInUse &&
+          permission != LocationPermission.always) {
+        if (context.mounted) {
+          AppToast.error(
+            "Allow location access in your browser or device settings, then try again.",
+            title: "Location Permission Required",
+            context: context,
+          );
+        }
+        return;
+      }
+
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 20),
+        ),
+      );
+      if (!context.mounted) return;
+
+      latitudeController.text = position.latitude.toStringAsFixed(6);
+      longitudeController.text = position.longitude.toStringAsFixed(6);
+      AppToast.success(
+        "Current device coordinates added.",
+        title: "Location Found",
+        context: context,
+      );
+    } on LocationServiceDisabledException {
+      if (context.mounted) {
+        AppToast.error(
+          "Turn on location services for your device and try again.",
+          title: "Location Services Disabled",
+          context: context,
+        );
+      }
+    } on TimeoutException {
+      if (context.mounted) {
+        AppToast.error(
+          "Your device location could not be determined in time. Try again.",
+          title: "Location Timed Out",
+          context: context,
+        );
+      }
+    } catch (error) {
+      if (context.mounted) {
+        AppToast.error(
+          "Unable to get your device location: $error",
+          title: "Location Failed",
+          context: context,
+        );
+      }
+    } finally {
+      isGettingLocation = false;
+      update();
+    }
   }
 
   void clearParsedCsv() {

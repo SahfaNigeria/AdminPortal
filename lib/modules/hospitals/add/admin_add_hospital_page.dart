@@ -9,6 +9,7 @@ import '../../../core/theme/colors.dart';
 import '../../../shared/widgets/app_customized_bg.dart';
 import '../../../shared/widgets/app_text.dart';
 import '../../../shared/widgets/app_text_field.dart';
+import '../../../shared/widgets/country_selection_widget.dart';
 import '../../../shared/widgets/custom_app_button.dart';
 import '../../../shared/widgets/custom_responsive_builder.dart';
 import '../../../shared/widgets/dashboard_container_widget.dart';
@@ -120,6 +121,14 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
               },
         ),
       ],
+    );
+  }
+
+  Widget _buildCountryField(AdminAddHospitalLogic controller) {
+    return CountrySelectionWidget(
+      controller: controller.countryController,
+      validator: (value) =>
+          value?.trim().isNotEmpty == true ? null : "Country is required",
     );
   }
 
@@ -1260,14 +1269,8 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                                               ),
                                               const SizedBox(width: 16),
                                               Expanded(
-                                                child: _buildInputField(
-                                                  label: "Country",
-                                                  controller: controller
-                                                      .countryController,
-                                                  hintText: "e.g. 🇳🇬 Nigeria",
-                                                  icon: Icons.public_outlined,
-                                                  isRequired: true,
-                                                ),
+                                                child:
+                                                    _buildCountryField(controller),
                                               ),
                                             ],
                                           ),
@@ -1300,14 +1303,7 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                                             isRequired: true,
                                           ),
                                           const SizedBox(height: 14),
-                                          _buildInputField(
-                                            label: "Country",
-                                            controller:
-                                                controller.countryController,
-                                            hintText: "e.g. 🇳🇬 Nigeria",
-                                            icon: Icons.public_outlined,
-                                            isRequired: true,
-                                          ),
+                                          _buildCountryField(controller),
                                         ],
 
                                         const SizedBox(height: 28),
@@ -1326,15 +1322,32 @@ class AdminAddHospitalPage extends GetView<AdminAddHospitalLogic> {
                                               ),
                                             ),
                                             TextButton.icon(
-                                              onPressed: controller
-                                                  .autoFillCoordinates,
-                                              icon: const FaIcon(
-                                                FontAwesomeIcons.crosshairs,
-                                                size: 12,
-                                                color: AppColors.primary,
-                                              ),
-                                              label: const AppText(
-                                                text: "Auto-fill",
+                                              onPressed:
+                                                  controller.isGettingLocation
+                                                      ? null
+                                                      : () => controller
+                                                          .autoFillCoordinates(
+                                                              context),
+                                              icon: controller.isGettingLocation
+                                                  ? const SizedBox(
+                                                      width: 14,
+                                                      height: 14,
+                                                      child:
+                                                          CircularProgressIndicator(
+                                                        strokeWidth: 2,
+                                                      ),
+                                                    )
+                                                  : const FaIcon(
+                                                      FontAwesomeIcons
+                                                          .crosshairs,
+                                                      size: 12,
+                                                      color: AppColors.primary,
+                                                    ),
+                                              label: AppText(
+                                                text:
+                                                    controller.isGettingLocation
+                                                        ? "Locating..."
+                                                        : "Auto-fill",
                                                 size: 12,
                                                 fontWeight: FontWeight.w600,
                                                 color: AppColors.primary,

@@ -35,6 +35,46 @@ void main() {
     expect(controller.filteredAssessments, hasLength(3));
   });
 
+  test('country filters use report country or linked patient country', () {
+    final controller = EmergencyAssessmentsController()
+      ..assessments.addAll([
+        _assessment(
+          'report-nigeria',
+          'pending_review',
+          true,
+          countryValue: '🇳🇬 Nigeria',
+        ),
+        _assessment(
+          'report-ghana',
+          'resolved',
+          false,
+          userId: 'patient-ghana',
+        ),
+      ])
+      ..userProfiles.addAll({
+        'patient-ghana': _mother(
+          'patient-ghana',
+          'Ama',
+          countryValue: 'Ghana',
+        ),
+      });
+
+    expect(controller.countryCounts, {'Ghana': 1, '🇳🇬 Nigeria': 1});
+
+    controller.setSelectedCountry('Ghana');
+    expect(
+      controller.filteredAssessments.map((assessment) => assessment.id),
+      ['report-ghana'],
+    );
+
+    controller.setStatusFilter('pending_review');
+    expect(controller.filteredAssessments, isEmpty);
+
+    controller.clearFilters();
+    expect(controller.selectedCountry.value, isNull);
+    expect(controller.filteredAssessments, hasLength(2));
+  });
+
   test('emergency model normalizes malformed scalar values', () {
     final assessment = EmergencyAssessmentModel.fromJson({
       'userId': 123,
@@ -60,20 +100,29 @@ EmergencyAssessmentModel _assessment(
   String id,
   String status,
   bool isEmergency,
+  {
+  String? countryValue,
+  String? userId,
+  }
 ) {
   return EmergencyAssessmentModel(
     id: id,
-    userId: id == 'one' ? 'user-one' : 'user-$id',
+    userId: userId ?? (id == 'one' ? 'user-one' : 'user-$id'),
+    countryValue: countryValue,
     status: status,
     isEmergency: isEmergency,
   );
 }
 
-MothersModel _mother(String id, String name) {
+MothersModel _mother(
+  String id,
+  String name, {
+  String countryValue = '',
+}) {
   return MothersModel(
     address: '',
     cityValue: '',
-    countryValue: '',
+    countryValue: countryValue,
     dateOfBirth: '',
     email: '',
     fullName: name,

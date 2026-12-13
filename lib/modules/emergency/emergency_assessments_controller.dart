@@ -27,6 +27,7 @@ class EmergencyAssessmentsController extends GetxController {
   final loadError = RxnString();
   final searchQuery = ''.obs;
   final selectedStatusFilter = 'All'.obs;
+  final selectedCountry = RxnString();
   final TextEditingController searchController = TextEditingController();
 
   final Set<String> _loadedUserIds = {};
@@ -84,23 +85,48 @@ class EmergencyAssessmentsController extends GetxController {
     return _cachedResolved;
   }
 
+  Map<String, int> get countryCounts {
+    final countryNames = <String, String>{};
+    final counts = <String, int>{};
+    for (final assessment in assessments) {
+      final country = _countryOf(assessment)?.trim() ?? '';
+      if (country.isEmpty) continue;
+
+      final key = AdminModel.normalizeCountryName(country);
+      countryNames.putIfAbsent(key, () => country);
+      counts[key] = (counts[key] ?? 0) + 1;
+    }
+
+    final entries = counts.entries.toList()
+      ..sort((first, second) => first.key.compareTo(second.key));
+    return Map.fromEntries(
+      entries.map((entry) => MapEntry(countryNames[entry.key]!, entry.value)),
+    );
+  }
+
   List<EmergencyAssessmentModel> get filteredAssessments {
     final query = searchQuery.value.trim().toLowerCase();
     final statusFilter = selectedStatusFilter.value;
+    final countryFilter = selectedCountry.value;
     final sourceSignature = assessments
         .map((assessment) =>
-            '${assessment.id}|${assessment.status}|${assessment.patientName}|${assessment.userId}|${assessment.otherConcerns}')
+            '${assessment.id}|${assessment.status}|${assessment.patientName}|${assessment.userId}|${assessment.otherConcerns}|${assessment.countryValue}')
         .join('|');
     final profileSignature = userProfiles.values
         .map((profile) =>
-            '${profile.motherId}|${profile.fullName}|${profile.email}|${profile.phoneNumber}')
+            '${profile.motherId}|${profile.fullName}|${profile.email}|${profile.phoneNumber}|${profile.countryValue}')
         .join('|');
-    final signature = '$sourceSignature|$profileSignature|$query|$statusFilter';
+    final signature =
+        '$sourceSignature|$profileSignature|$query|$statusFilter|$countryFilter';
     if (_filteredSignature == signature) return _filteredCache;
 
     final results = assessments.where((assessment) {
       final status = _statusOf(assessment);
       if (statusFilter != 'All' && status != statusFilter) return false;
+      if (countryFilter != null &&
+          !AdminModel.countryMatches(_countryOf(assessment), countryFilter)) {
+        return false;
+      }
 
       final profile =
           assessment.userId == null ? null : userProfiles[assessment.userId];
@@ -141,6 +167,13 @@ class EmergencyAssessmentsController extends GetxController {
     return userId == null ? null : userProfiles[userId];
   }
 
+  String? _countryOf(EmergencyAssessmentModel assessment) {
+    final assessmentCountry = assessment.countryValue?.trim() ?? '';
+    return assessmentCountry.isNotEmpty
+        ? assessmentCountry
+        : userFor(assessment)?.countryValue;
+  }
+
   void setSearchQuery(String query) {
     searchQuery.value = query;
   }
@@ -149,10 +182,15 @@ class EmergencyAssessmentsController extends GetxController {
     selectedStatusFilter.value = status;
   }
 
+  void setSelectedCountry(String? country) {
+    selectedCountry.value = country;
+  }
+
   void clearFilters() {
     searchController.clear();
     searchQuery.value = '';
     selectedStatusFilter.value = 'All';
+    selectedCountry.value = null;
   }
 
   void retryLoading() {
@@ -271,15 +309,9 @@ class EmergencyAssessmentsController extends GetxController {
     if (generation != _scopeGeneration || isClosed) return;
 
     final items = rawItems.where((assessment) {
-      final mother =
-          assessment.userId == null ? null : userProfiles[assessment.userId];
-      final country = (assessment.countryValue != null &&
-              assessment.countryValue!.trim().isNotEmpty)
-          ? assessment.countryValue
-          : mother?.countryValue;
       return CountryAccessQuery.documentMatchesAccess(
         admin: _currentAdmin,
-        country: country,
+        country: _countryOf(assessment),
       );
     }).toList()
       ..sort((a, b) {

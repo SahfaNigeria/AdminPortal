@@ -37,12 +37,46 @@ void main() {
 
     controller.searchController.dispose();
   });
+
+  test('country filters combine with status and search filters', () {
+    final controller = HospitalPageController()
+      ..searchController = TextEditingController()
+      ..allHospitals.addAll([
+        _hospital('one', 'General Hospital', true, '🇳🇬 Nigeria'),
+        _hospital('two', 'Maternity Clinic', false, 'Nigeria'),
+        _hospital('three', 'Primary Center', true, 'Ghana'),
+      ]);
+
+    expect(controller.countryCounts, {'Ghana': 1, '🇳🇬 Nigeria': 2});
+
+    controller.setSelectedCountry('NG');
+    expect(
+      controller.displayHospitals.map((hospital) => hospital.id),
+      ['one', 'two'],
+    );
+
+    controller.setStatusFilter('Pending');
+    controller.filterHospitals('clinic');
+    expect(controller.displayHospitals.map((hospital) => hospital.id), ['two']);
+
+    controller.clearSearch();
+    expect(controller.selectedCountry.value, isNull);
+    expect(controller.displayHospitals, hasLength(3));
+
+    controller.searchController.dispose();
+  });
 }
 
-HospitalModel _hospital(String id, String name, bool status) {
+HospitalModel _hospital(
+  String id,
+  String name,
+  bool status, [
+  String? countryValue,
+]) {
   return HospitalModel(
     id: id,
     address: '',
+    countryValue: countryValue,
     district: '',
     latitude: 0,
     longitude: 0,

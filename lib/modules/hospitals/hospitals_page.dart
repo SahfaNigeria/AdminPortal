@@ -10,6 +10,7 @@ import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_app_button.
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_responsive_builder.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_search_text_field.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/custom_single_child_scroll_view.dart';
+import 'package:jambomama_nigeria_admin_portal/shared/widgets/country_count_filter_chips.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/dash_board_section_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/empty_state_widget.dart';
 import 'package:jambomama_nigeria_admin_portal/shared/widgets/responsive_arrangement_widget.dart';
@@ -238,12 +239,24 @@ class HospitalsPage extends GetView<HospitalPageController> {
                       );
                     }),
 
+                    const SizedBox(height: 12),
+
+                    Obx(
+                      () => CountryCountFilterChips(
+                        countryCounts: controller.countryCounts,
+                        totalUsers: controller.totalHospitals,
+                        selectedCountry: controller.selectedCountry.value,
+                        onSelected: controller.setSelectedCountry,
+                      ),
+                    ),
+
                     const SizedBox(height: 14),
 
                     // Filtered Status Badge Indicator (if filter is active)
                     Obx(() {
                       final currentFilter =
                           controller.selectedStatusFilter.value;
+                      final currentCountry = controller.selectedCountry.value;
                       final hasTextSearch =
                           controller.searchQuery.value.isNotEmpty;
 
@@ -299,7 +312,9 @@ class HospitalsPage extends GetView<HospitalPageController> {
                                 ),
                               ),
                             ],
-                            if (hasTextSearch || currentFilter != 'All') ...[
+                            if (hasTextSearch ||
+                                currentFilter != 'All' ||
+                                currentCountry != null) ...[
                               const SizedBox(width: 4),
                               InkWell(
                                 onTap: controller.clearSearch,
@@ -610,8 +625,7 @@ class HospitalsPage extends GetView<HospitalPageController> {
         email: hospital.email.isNotEmpty ? hospital.email : null,
         phoneNumber:
             hospital.phoneNumber.isNotEmpty ? hospital.phoneNumber : null,
-        registrationDate:
-            DateTimeFormatter.formatDateTime(hospital.createdAt),
+        registrationDate: DateTimeFormatter.formatDateTime(hospital.createdAt),
         location: locationParts.isNotEmpty ? locationParts.join(", ") : null,
         leading: Container(
           padding: const EdgeInsets.all(10),

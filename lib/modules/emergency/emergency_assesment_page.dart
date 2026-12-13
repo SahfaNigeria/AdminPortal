@@ -14,6 +14,7 @@ import '../../shared/widgets/empty_state_widget.dart';
 import '../../shared/widgets/skeleton_loading_widgets.dart';
 import '../../shared/widgets/statistics_card_widget.dart';
 import '../../shared/widgets/copy_to_clipboard_widget.dart';
+import '../../shared/widgets/country_count_filter_chips.dart';
 import '../../shared/utils/date_time_formatter.dart';
 import 'emergency_assessments_controller.dart';
 
@@ -118,6 +119,15 @@ class EmergencyAssessmentPage extends GetView<EmergencyAssessmentsController> {
             ],
           ),
         ),
+        const SizedBox(height: 12),
+        Obx(
+          () => CountryCountFilterChips(
+            countryCounts: controller.countryCounts,
+            totalUsers: controller.totalCount,
+            selectedCountry: controller.selectedCountry.value,
+            onSelected: controller.setSelectedCountry,
+          ),
+        ),
         const SizedBox(height: 16),
         Obx(() => _buildAssessmentList(context)),
       ],
@@ -196,7 +206,8 @@ class EmergencyAssessmentPage extends GetView<EmergencyAssessmentsController> {
     final items = controller.filteredAssessments;
     if (items.isEmpty) {
       final hasFilters = controller.searchQuery.value.trim().isNotEmpty ||
-          controller.selectedStatusFilter.value != 'All';
+          controller.selectedStatusFilter.value != 'All' ||
+          controller.selectedCountry.value != null;
       return SizedBox(
         height: 280,
         child: EmptyStateWidget(
@@ -204,7 +215,7 @@ class EmergencyAssessmentPage extends GetView<EmergencyAssessmentsController> {
               ? 'No Matching Emergency Reports'
               : 'No Emergency Reports',
           message: hasFilters
-              ? 'No emergency reports match your current search query or filter.'
+              ? 'No emergency reports match your current search query or filters.'
               : 'No emergency assessments or reports have been submitted yet.',
           icon: hasFilters
               ? FontAwesomeIcons.magnifyingGlass

@@ -70,6 +70,7 @@ dependencies:
   permission_handler: ^13.0.2
   world_flags: ^3.7.0
   shimmer: ^4.0.0
+  geolocator: ^14.0.1
 #  country_flags: ^4.1.2
 
 dev_dependencies:

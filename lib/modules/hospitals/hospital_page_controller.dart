@@ -17,6 +17,7 @@ class HospitalPageController extends GetxController {
   final isLoadingStats = true.obs;
   final loadError = RxnString();
   final selectedStatusFilter = 'All'.obs; // 'All', 'Approved', 'Pending'
+  final selectedCountry = RxnString();
 
   late TextEditingController searchController;
   final updatingHospitalIds = <String>{}.obs;
@@ -58,17 +59,39 @@ class HospitalPageController extends GetxController {
     return _cachedPendingHospitals;
   }
 
+  Map<String, int> get countryCounts {
+    final countryNames = <String, String>{};
+    final counts = <String, int>{};
+    for (final hospital in allHospitals) {
+      final country = hospital.countryValue?.trim() ?? '';
+      if (country.isEmpty) continue;
+
+      final key = AdminModel.normalizeCountryName(country);
+      countryNames.putIfAbsent(key, () => country);
+      counts[key] = (counts[key] ?? 0) + 1;
+    }
+
+    final entries = counts.entries.toList()
+      ..sort((first, second) => first.key.compareTo(second.key));
+    return Map.fromEntries(
+      entries.map((entry) => MapEntry(countryNames[entry.key]!, entry.value)),
+    );
+  }
+
   void _invalidateCachedStats() {
     _cachedHospitalsLength = -1;
   }
 
   bool get isSearchActive =>
-      searchQuery.value.isNotEmpty || selectedStatusFilter.value != 'All';
+      searchQuery.value.isNotEmpty ||
+      selectedStatusFilter.value != 'All' ||
+      selectedCountry.value != null;
 
   /// Reactive getter for displayed hospitals matching search and status filters
   List<HospitalModel> get displayHospitals {
     final query = searchQuery.value.toLowerCase();
     final statusFilter = selectedStatusFilter.value;
+    final countryFilter = selectedCountry.value;
 
     return allHospitals.where((hospital) {
       final matchesStatus = statusFilter == 'All' ||
@@ -82,7 +105,10 @@ class HospitalPageController extends GetxController {
           hospital.address.toLowerCase().contains(query) ||
           hospital.phoneNumber.toLowerCase().contains(query);
 
-      return matchesStatus && matchesQuery;
+      final matchesCountry = countryFilter == null ||
+          AdminModel.countryMatches(hospital.countryValue, countryFilter);
+
+      return matchesStatus && matchesQuery && matchesCountry;
     }).toList();
   }
 
@@ -226,6 +252,10 @@ class HospitalPageController extends GetxController {
     selectedStatusFilter.value = status;
   }
 
+  void setSelectedCountry(String? country) {
+    selectedCountry.value = country;
+  }
+
   /// Filters hospitals based on search query
   void filterHospitals([String? query]) {
     searchQuery.value = (query ?? searchController.text).trim();
@@ -246,6 +276,7 @@ class HospitalPageController extends GetxController {
     searchController.clear();
     searchQuery.value = '';
     selectedStatusFilter.value = 'All';
+    selectedCountry.value = null;
   }
 
   Future<bool> updateApproval(bool approve, String hospitalId) async {
